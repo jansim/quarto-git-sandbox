@@ -52,7 +52,7 @@ filters:
 - **Undo** takes back the last command that changed anything. **Reset**
   starts the exercise over.
 - **Panels** below the terminal, redrawn after every command:
-  - **File Status**: working directory, staging area and repository, with
+  - **File Status**: file system, staging area and repository, with
     each file shown where it currently is.
   - **Changes**: a diff of everything since the last commit.
   - **History**: the commit graph. The chevron on a commit shows what it changed.
