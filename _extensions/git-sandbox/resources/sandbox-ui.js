@@ -471,7 +471,7 @@
       : [];
 
     node.innerHTML =
-      col('Working directory', 'what you edit', needAdd.concat(clean, ignored), 'work') +
+      col('File System', 'what you edit', needAdd.concat(clean, ignored), 'work') +
       '<div class="gs-arrow"><span>git add</span><i class="gs-arrow-g">→</i></div>' +
       col('Staging area', 'what goes in next commit', staged, 'stage') +
       '<div class="gs-arrow"><span>git commit</span><i class="gs-arrow-g">→</i></div>' +
