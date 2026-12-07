@@ -144,7 +144,8 @@ end
 local function build_config(cfg, problems)
   local out = {}
 
-  out.title = markdown_inline(cfg.title or 'Git sandbox')
+  -- no title, no title: the header then holds just the tabs and buttons
+  if cfg.title ~= nil and cfg.title ~= '' then out.title = markdown_inline(cfg.title) end
   out.prompt = tostring(cfg.prompt or '~/project $')
   out.intro = text_lines(cfg.intro)
   out.hints = {}
