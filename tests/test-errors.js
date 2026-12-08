@@ -32,6 +32,31 @@ function render(fixture) {
   return { html: fs.readFileSync(out, 'utf8'), file: out, dir: work };
 }
 
+// Loads a rendered page over file://, so jsdom fetches the extension's
+// scripts the way a browser would, and waits for it to finish loading.
+async function load(html, file) {
+  const vc = new VirtualConsole();
+  const dom = new JSDOM(html, {
+    url: 'file://' + file,
+    runScripts: 'dangerously',
+    resources: 'usable',
+    pretendToBeVisual: true,
+    virtualConsole: vc,
+    beforeParse(w) {
+      w.TextEncoder = TextEncoder;
+      w.TextDecoder = TextDecoder;
+      if (!w.crypto) w.crypto = require('crypto').webcrypto;
+      class NoopObserver { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
+      w.IntersectionObserver = NoopObserver;
+      w.ResizeObserver = NoopObserver;
+      w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+    }
+  });
+  const win = dom.window;
+  await new Promise(r => win.addEventListener('load', r, { once: true }));
+  return win;
+}
+
 (async () => {
 
   /* ------------------- configuration errors are visible ------------------- */
@@ -73,7 +98,7 @@ function render(fixture) {
       .map(s => s.match(/id="([^"]+)"/)[1]);
     check('duplicate ids both render', ids.length === 2, JSON.stringify(ids));
     check('duplicate ids are made unique', new Set(ids).size === ids.length, JSON.stringify(ids));
-    check('first duplicate keeps the authored id', ids[0] === 'duplicated', JSON.stringify(ids));
+    check('first duplicate keeps the authored id', ids[0] === 'gs-duplicated', JSON.stringify(ids));
 
     // a broken block must not take the assets or the good blocks with it
     check('assets still injected alongside broken blocks',
@@ -95,29 +120,11 @@ function render(fixture) {
       /<link[^>]+git-sandbox\.css/.test(html),
       (html.match(/<script src="[^"]*"/g) || []).slice(0, 6).join(' '));
 
-    const vc = new VirtualConsole();
-    const dom = new JSDOM(html, {
-      url: 'file://' + file,
-      runScripts: 'dangerously',
-      resources: 'usable',
-      pretendToBeVisual: true,
-      virtualConsole: vc,
-      beforeParse(w) {
-        w.TextEncoder = TextEncoder;
-        w.TextDecoder = TextDecoder;
-        if (!w.crypto) w.crypto = require('crypto').webcrypto;
-        class NoopObserver { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
-        w.IntersectionObserver = NoopObserver;
-        w.ResizeObserver = NoopObserver;
-        w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-      }
-    });
-    const win = dom.window;
-    await new Promise(r => win.addEventListener('load', r, { once: true }));
+    const win = await load(html, file);
     for (let i = 0; i < 150 && !win.document.querySelector('.gs-task'); i++) await sleep(80);
     await sleep(200);
 
-    const host = win.document.querySelector('#broken-conditions');
+    const host = win.document.querySelector('#gs-broken-conditions');
     check('exercise still mounted', !!host && !!host.querySelector('.gs-input'),
       host ? host.innerHTML.slice(0, 200) : 'no host');
     if (!host || !host.querySelector('.gs-tasks')) {
@@ -138,6 +145,49 @@ function render(fixture) {
       'done: ' + host.querySelectorAll('.gs-task.is-done').length + ' :: ' + text);
     check('a broken task never shows the completion note', !/gs-done/.test(host.innerHTML));
 
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+
+  /* --------------- a box may share its id with a heading ---------------- */
+  {
+    // Pandoc gives the heading "Terminal only", and the section around it,
+    // the id terminal-only. A box with that id must not mount over them.
+    const { html, dir, file } = render('heading-id.qmd');
+    const win = await load(html, file);
+    const doc = win.document;
+    for (let i = 0; i < 150 && doc.querySelectorAll('.gs-input').length < 2; i++) await sleep(80);
+
+    const section = doc.getElementById('terminal-only');
+    check('the heading keeps its id', !!section && !section.classList.contains('git-sandbox'),
+      section ? section.outerHTML.slice(0, 200) : 'no element with the heading id');
+    check('the heading survives',
+      !!section && /Terminal only/.test((section.querySelector('h2') || {}).textContent || ''),
+      section ? section.innerHTML.slice(0, 200) : '');
+    check('the text under the heading survives',
+      !!section && /must mount into itself/.test(section.textContent));
+    const box = doc.getElementById('gs-terminal-only');
+    check('the box mounts into its own div',
+      !!box && box.classList.contains('git-sandbox') && !!box.querySelector('.gs-input'),
+      box ? box.innerHTML.slice(0, 200) : 'no box');
+    check('the box sits inside the section, not over it', !!section && !!box && section.contains(box));
+
+    // `share:` names the box without the prefix, and still finds it
+    const view = doc.getElementById('gs-terminal-view');
+    check('the view mounts', !!view && !!view.querySelector('.gs-input'));
+    const run = async (host, line) => {
+      const input = host.querySelector('.gs-input');
+      for (let i = 0; i < 100 && input.disabled; i++) await sleep(80);
+      input.value = line;
+      host.querySelector('.gs-input-row').dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+      for (let i = 0; i < 100 && input.disabled; i++) await sleep(80);
+      await sleep(50);
+    };
+    if (box && view && box.querySelector('.gs-input') && view.querySelector('.gs-input')) {
+      await run(box, 'git init');
+      await run(view, 'git status');
+      const out = view.querySelector('.gs-out').textContent;
+      check('the view shares the box\'s repository', /On branch/.test(out), out.slice(-300));
+    }
     fs.rmSync(dir, { recursive: true, force: true });
   }
 

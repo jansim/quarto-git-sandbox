@@ -102,7 +102,7 @@ tasks:
 
 | Option | What it does |
 |---|---|
-| `id` | HTML id for the exercise. Optional; defaults to `git-sandbox-1`, `-2`, … (with `GitSandboxUI.mount()`, a container without an id gets one the same way). Useful for linking and for `share`. |
+| `id` | Name of the exercise, used by `share`. Optional; defaults to `git-sandbox-1`, `-2`, …. On the page the box's HTML id is this with `gs-` in front (`id: first-commit` gives `#gs-first-commit`), so it never clashes with a heading's id; link to that. (With `GitSandboxUI.mount()` the container keeps the id you gave it, and one without an id gets `git-sandbox-1`, ….) |
 | `title` | Shown in the exercise header. Markdown allowed. Optional: leave it out for a header with just the tabs and buttons. With `GitSandboxUI.mount()` it is HTML, like task text. |
 | `prompt` | Shell prompt. The current branch is appended automatically. Default `~/project $`. |
 | `intro` | Lines printed in the terminal when the exercise loads. Verbatim; no Markdown. |

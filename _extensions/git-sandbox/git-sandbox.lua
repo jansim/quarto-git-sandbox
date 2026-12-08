@@ -17,6 +17,8 @@ local yaml = dofile(pandoc.path.join({ script_dir, 'yaml.lua' }))
 
 local counter = 0
 local seen_ids = {}
+-- put before every exercise's id in the page, see CodeBlock
+local ID_PREFIX = 'gs-'
 -- `share:` targets, checked once the whole document has been read, since a
 -- view may come before the exercise it shares
 local shares = {}
@@ -332,6 +334,11 @@ function CodeBlock(el)
     id = id .. '-' .. counter
   end
   seen_ids[id] = true
+  -- The id on the page carries a prefix: Pandoc gives each heading (and
+  -- the section around it) an id made from its text, so `id: setup` under
+  -- a heading "Setup" would otherwise name the section, and the box would
+  -- mount over it. `id` and `share` are written without the prefix.
+  local dom_id = ID_PREFIX .. id
 
   if config.share then
     if config.share == id then
@@ -348,6 +355,7 @@ function CodeBlock(el)
 
   add_dependencies()
 
+  if config.share then config.share = ID_PREFIX .. config.share end
   local json = quarto.json.encode(config)
   -- The tree pane needs room beside the box, so let the exercise run on
   -- into the right margin, as Quarto's own wide figures do.
@@ -362,16 +370,16 @@ function CodeBlock(el)
   if config.script and #config.script > 0 and quarto.doc.isFormat('revealjs') then
     local spans = {}
     for i = 1, #config.script * 2 do
-      spans[#spans + 1] = '<span class="fragment gs-step" data-gs-for="' .. id .. '"></span>'
+      spans[#spans + 1] = '<span class="fragment gs-step" data-gs-for="' .. dom_id .. '"></span>'
     end
     steps = '<div class="gs-steps" hidden aria-hidden="true">' .. table.concat(spans) .. '</div>'
   end
   return pandoc.Blocks({
     pandoc.RawBlock('html',
-      '<div class="' .. classes .. '" id="' .. id .. '">' ..
+      '<div class="' .. classes .. '" id="' .. dom_id .. '">' ..
       '<div class="gs-loading">Loading the Git sandbox…</div></div>' .. steps),
     pandoc.RawBlock('html',
-      '<script>(window.__gsPending=window.__gsPending||[]).push(["#' .. id .. '",' .. json .. ']);</script>')
+      '<script>(window.__gsPending=window.__gsPending||[]).push(["div.git-sandbox#' .. dom_id .. '",' .. json .. ']);</script>')
   })
 end
 

@@ -89,10 +89,10 @@ function outText(win, hostId) {
   const ALL_IDS = Array.from(win.document.querySelectorAll('.git-sandbox')).map(d => d.id);
   check('page has nine demo boxes', ALL_IDS.length === 9, JSON.stringify(ALL_IDS));
   check('two-computers mounts two laptops and a tree card',
-    win.document.querySelectorAll('#two-computers .gs-laptop > .gs').length === 2 &&
-    !!win.document.querySelector('#two-computers .gs-world-tree'));
+    win.document.querySelectorAll('#gs-two-computers .gs-laptop > .gs').length === 2 &&
+    !!win.document.querySelector('#gs-two-computers .gs-world-tree'));
   // later additions are looked up by id; the original six by position
-  const IDS = ALL_IDS.filter(id => id !== 'conflict-flow' && id !== 'tree-flow-view');
+  const IDS = ALL_IDS.filter(id => id !== 'gs-conflict-flow' && id !== 'gs-tree-flow-view');
   const [ID1, ID2, ID3, ID4, ID5, ID6] = IDS;
 
   for (const id of ALL_IDS) {
@@ -231,7 +231,7 @@ function outText(win, hostId) {
 
   /* ---------------- merge conflict ---------------- */
   {
-    const id = 'conflict-flow';
+    const id = 'gs-conflict-flow';
     const type = typer(win, id);
     const prompt = () => win.document.querySelector('#' + id + ' .gs-prompt').textContent;
     check('conflict-flow has 3 tasks', tasksState(win, id).total === 3);
@@ -330,7 +330,7 @@ function outText(win, hostId) {
     check('tree-flow fast-forward moves main to C2', /main\* at C2/.test(label()), label());
 
     // the box after it is another view of the same repository
-    const view = 'tree-flow-view';
+    const view = 'gs-tree-flow-view';
     const vtype = typer(win, view);
     const vgraph = () => win.document.querySelector('#' + view + ' .gs-graph').textContent;
     check('the shared view shows the work done above', /Start the report/.test(vgraph()), vgraph());

@@ -1,0 +1,26 @@
+---
+title: "A box named like a heading"
+format: html
+filters:
+  - git-sandbox
+---
+
+## Terminal only
+
+This heading's id is `terminal-only`, the same as the box below. The box
+must mount into itself, not into the section around this heading.
+
+```git-sandbox
+id: terminal-only
+title: Terminal only
+panels: false
+```
+
+## A view of it
+
+```git-sandbox
+id: terminal-view
+title: The same repository
+share: terminal-only
+panels: false
+```
