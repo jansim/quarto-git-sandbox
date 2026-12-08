@@ -1358,7 +1358,20 @@
         var slideH = deck && typeof deck.height === 'number' ? deck.height : 700;
         var top = 0;
         for (var n = host; n && n !== slide && slide.contains(n); n = n.offsetParent) top += n.offsetTop;
-        var h = Math.max(320, Math.floor(slideH - top - 8));
+        // With `devices` the box sits in a laptop whose bezel and base hang
+        // below it: leave room for them too, or the laptop runs off the slide.
+        // Measured to the laptop's own last part, not the device column,
+        // which stretches to the taller of the two laptops.
+        var below = 0;
+        var frame = host.closest('.gs-device');
+        var last = frame && frame.lastElementChild;
+        if (last && last !== host) {
+          var lastTop = 0;
+          for (var f = last; f && f !== slide && slide.contains(f); f = f.offsetParent) lastTop += f.offsetTop;
+          var pad = parseFloat(root.getComputedStyle(frame).paddingBottom) || 0;
+          below = Math.max(0, (lastTop + last.offsetHeight + pad) - (top + host.offsetHeight));
+        }
+        var h = Math.max(320, Math.floor(slideH - top - below - 8));
         if (host.style.height !== h + 'px') host.style.height = h + 'px';
       };
       var hookDeck = function () {
