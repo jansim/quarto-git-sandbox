@@ -59,6 +59,13 @@ title: Bad tree-view
 tree-view: sometimes
 ```
 
+## Three computers
+
+```git-sandbox
+title: Too many devices
+devices: [Mine, Yours, Theirs]
+```
+
 ## An editor switch that is not true or false
 
 ```git-sandbox

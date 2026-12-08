@@ -451,6 +451,66 @@ panel-tabs: [history]
 A box with `share` has no `seed` of its own. **Reset** in either box
 starts the shared repository over.
 
+### Two computers, one remote
+
+`devices` puts two computers on the page, each in a laptop with a
+repository of its own, both pushing to and pulling from the same remote.
+The button above the laptop slides over to the other one. In the seed,
+`device 2` runs the lines after it on the second computer (and `device 1`
+switches back). The checklist is shared: a task ticks when its condition
+holds on either computer.
+
+`tree-view: remote` takes the commit tree out of the box and into a card
+of its own, with the remote's tree under yours, and the second computer's
+below that. It also works with a single computer and a remote.
+
+```git-sandbox
+id: two-computers
+title: Pulling a colleague's work
+prompt: "~/sales-analysis $"
+devices: [Your computer, Gitta's computer]
+tree-view: remote
+intro: |
+  While you were away, Gitta pushed a commit to the shared repository.
+  Fetch it here, or switch over to her computer to see where it came from.
+seed: |
+  git init
+  git remote add origin https://github.com/acme/sales-analysis
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git push -u origin main
+  device 2
+  git clone https://github.com/acme/sales-analysis
+  echo "arima(sales)" > forecast.R
+  git add .
+  git commit -m "Add a first forecast"
+  git push
+tasks:
+  - text: Ask the remote what is new with `git fetch`
+    when: ran /^\s*git\s+fetch\s*$/
+  - text: Bring Gitta's commit into your branch with `git pull`
+    when: merged origin/main into main
+  - text: Commit your own work and publish it with `git push`
+    when: commits on main >= 3 and pushed
+```
+
+````markdown
+```git-sandbox
+devices: [Your computer, Gitta's computer]
+tree-view: remote
+seed: |
+  git init
+  git remote add origin https://github.com/acme/sales-analysis
+  ...
+  git push -u origin main
+  device 2                  # the rest runs on Gitta's computer
+  git clone https://github.com/acme/sales-analysis
+  ...
+  git push
+```
+````
+
 ## Showing less
 
 Each part of the box beyond the terminal can be removed or folded away:

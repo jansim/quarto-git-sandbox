@@ -750,6 +750,62 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     check('and catches up when the origin seeds it', circles(bc) === 1, circles(bc));
   }
 
+  /* ---------------- two computers, one remote ---------------- */
+  {
+    const bw = win.document.createElement('div');
+    bw.id = 'world';
+    win.document.body.appendChild(bw);
+    const W = win.GitSandboxUI.mount('#world', {
+      devices: ['Mine', "Gitta's"], treeView: 'remote', intro: ['Hello from mine.'],
+      seed: 'git init\ngit remote add origin https://example.com/r\necho a > a.txt\ngit add .\n' +
+        'git commit -m one\ngit push -u origin main\ndevice 2\ngit clone https://example.com/r\n' +
+        'echo b > b.txt\ngit add .\ngit commit -m two\ngit push',
+      tasks: [{ text: 'pulled', when: 'ran "git pull"' }]
+    });
+    const [D1, D2] = W.devices;
+    await D1.ready; await D2.ready;
+    await sleep(30);
+    const box = (i) => bw.querySelector('#world-' + i);
+    const label = (sel) => bw.querySelector(sel + ' .gs-tree-svg').getAttribute('aria-label');
+    check('two computers, each with a sandbox of its own', D1.sandbox !== D2.sandbox && !!box(1) && !!box(2));
+    check('the seed sets up both', (await D2.sandbox.listFiles()).join() === 'a.txt,b.txt' &&
+      (await D1.sandbox.listFiles()).join() === 'a.txt');
+    check('the intro is the first computer\'s', /Hello/.test(box(1).textContent) && !/Hello/.test(box(2).textContent));
+    check('the trees are out of the boxes', !bw.querySelector('.gs-screen .gs-tree') && bw.querySelectorAll('.gs-wt').length === 3);
+    check('the remote has a tree of its own, its branches drawn as branches',
+      /main at C1/.test(label('.gs-wt-remote')) && !/origin\//.test(label('.gs-wt-remote')), label('.gs-wt-remote'));
+    check('a commit has one name on every tree', /main\* at C1/.test(label('.gs-wt-device-2')), label('.gs-wt-device-2'));
+    check('the second computer starts out of reach', bw.querySelector('.gs-device-2').hasAttribute('inert') &&
+      !bw.querySelector('.gs-device-1').hasAttribute('inert'));
+    bw.querySelector('.gs-device-1 .gs-device-switch').click();
+    check('the switch brings the other one on', bw.classList.contains('gs-show-2') &&
+      bw.querySelector('.gs-device-1').hasAttribute('inert') && bw.querySelector('.gs-wt-device-2.is-active'));
+
+    await D1.run('git pull');
+    await sleep(30);
+    check('a pull on one computer brings in the other\'s push', /main\* at C1/.test(label('.gs-wt-device-1')));
+    check('the checklist is shared', box(2).querySelectorAll('.gs-task.is-done').length === 1);
+    await D2.run('undo');
+    check('the other computer cannot undo it', /on the other computer/.test(box(2).querySelector('.gs-out').textContent));
+    await D2.run('reset');
+    await sleep(60);
+    check('a reset on either starts both over', (await D1.sandbox.listFiles()).join() === 'a.txt' &&
+      box(1).querySelectorAll('.gs-task.is-done').length === 0 && !/git pull/.test(box(1).querySelector('.gs-out').textContent));
+    check('and the other one says so', /reset from the other computer/.test(box(1).querySelector('.gs-out').textContent));
+
+    // just a remote, on one computer
+    const bs = win.document.createElement('div');
+    bs.id = 'solo';
+    win.document.body.appendChild(bs);
+    const S = win.GitSandboxUI.mount('#solo', { treeView: 'remote' });
+    await S.ready;
+    check('one computer: no laptop, no switch', !bs.querySelector('.gs-laptop, .gs-device-switch') && !!bs.querySelector('.gs-screen.gs'));
+    check('the remote\'s tree waits for a remote', bs.querySelector('.gs-wt-remote').hidden === true);
+    await S.run('git init');
+    await S.run('git remote add origin https://example.com/s');
+    check('and appears with it', bs.querySelector('.gs-wt-remote').hidden === false);
+  }
+
   /* ---------------- scripted commands, off a slide ---------------- */
   {
     const sh = win.document.createElement('div');

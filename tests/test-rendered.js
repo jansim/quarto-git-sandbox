@@ -87,7 +87,10 @@ function outText(win, hostId) {
 
   // whichever ids the page used (hand-written qmd or the extension)
   const ALL_IDS = Array.from(win.document.querySelectorAll('.git-sandbox')).map(d => d.id);
-  check('page has eight demo boxes', ALL_IDS.length === 8, JSON.stringify(ALL_IDS));
+  check('page has nine demo boxes', ALL_IDS.length === 9, JSON.stringify(ALL_IDS));
+  check('two-computers mounts two laptops and a tree card',
+    win.document.querySelectorAll('#two-computers .gs-laptop > .gs').length === 2 &&
+    !!win.document.querySelector('#two-computers .gs-world-tree'));
   // later additions are looked up by id; the original six by position
   const IDS = ALL_IDS.filter(id => id !== 'conflict-flow' && id !== 'tree-flow-view');
   const [ID1, ID2, ID3, ID4, ID5, ID6] = IDS;
@@ -308,8 +311,9 @@ function outText(win, hostId) {
     check('tree-flow has the commit tree pane', !!host.querySelector('.gs-tree .gs-tree-svg'));
     check('other boxes keep their commit tree closed',
       Array.from(win.document.querySelectorAll('.gs-tree')).filter(t => !t.hidden).length === 1);
+    // all but tree-flow, whose tree is open, and two-computers, whose trees have a card
     check('other boxes offer the tree from a header button',
-      win.document.querySelectorAll('.gs-tree-btn').length === win.document.querySelectorAll('.git-sandbox').length - 1);
+      win.document.querySelectorAll('.gs-tree-btn').length === win.document.querySelectorAll('.git-sandbox').length - 2);
     check('tree-flow seed drawn as C0 and C1', names() === 'C0 C1', names());
 
     await type('git checkout -b report');

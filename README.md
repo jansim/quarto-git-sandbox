@@ -110,9 +110,10 @@ tasks:
 | `seed` | Commands run before the learner arrives, to set up a starting history. |
 | `done-note` | Shown once every task is complete. Markdown allowed. |
 | `tasks` | The checklist. Each needs a `text:` and a `when:`. |
-| `tree-view` | The commit tree beside the box, drawn like [Learn Git Branching](https://learngitbranching.js.org/). `true` shows it, `false` leaves it out, and `toggle` (the default) puts a button in the header that opens it. |
+| `tree-view` | The commit tree beside the box, drawn like [Learn Git Branching](https://learngitbranching.js.org/). `true` shows it, `false` leaves it out, and `toggle` (the default) puts a button in the header that opens it. `remote` moves it into a card of its own beside the box, with the remote's tree as well; see [Two computers, one remote](#two-computers-one-remote). |
 | `editor` | `false` removes the Editor tab, leaving a terminal-only box. Default `true`. |
 | `panels` | The views below the terminal (File Status, Changes, History, Remote). `true` shows them, `false` leaves them out, and `toggle` (the default) shows them with a chevron that folds them away. |
+| `devices` | Two computers sharing one remote, each with its own repository: `true`, or their names, e.g. `[Your computer, Gitta's computer]`. See [Two computers, one remote](#two-computers-one-remote). |
 | `share` | The `id` of another exercise whose repository this box is a view of: same files and history, its own title, tasks and layout. Takes no `seed`. |
 | `script` | Commands to play back one at a time, for live demos; see [Scripted commands on slides](#scripted-commands-on-slides). |
 | `panel-tabs` | Which of those views to offer, e.g. `[files, history]`. Any of `files`, `changes`, `history`, `remote`; all four by default. The first one listed opens first. |
@@ -223,6 +224,49 @@ clones into it, as `git clone <url> .` would, and prints `Cloning into
 '.'...`. The `remote` condition is true from the start in such an exercise,
 because the remote exists before the clone; use `repo` to check for the
 clone itself.
+
+### Two computers, one remote
+
+`devices` puts two computers on the page, each a box in a laptop with a
+repository of its own, and both pushing to and pulling from the same mock
+remote. A button above the laptop slides the other one into view. Use it
+to show where a colleague's commits come from, or to let learners play
+both sides of a conflict.
+
+In the seed, `device 2` runs the lines after it on the second computer,
+and `device 1` switches back. The intro and `script` belong to the first
+computer. There is one checklist, shown on both: a task ticks when its
+condition holds on either computer. **Reset** on either starts both over,
+and `undo` takes back only the last change, on the computer that made it.
+
+`tree-view: remote` goes with it well: the commit tree moves out of the
+box into a card beside it, with one tree per computer and the remote's
+between them. A commit has the same `C` name in every tree, and the
+computer on screen is ringed. It works with a single computer too, where
+the remote's tree appears under yours once `git remote add` has run.
+
+```yaml
+devices: [Your computer, Gitta's computer]
+tree-view: remote
+seed: |
+  git init
+  git remote add origin https://github.com/acme/sales-analysis
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git push -u origin main
+  device 2                                 # the rest runs on Gitta's computer
+  git clone https://github.com/acme/sales-analysis
+  echo "arima(sales)" > forecast.R
+  git add .
+  git commit -m "Add a first forecast"
+  git push
+```
+
+With `GitSandboxUI.mount()` the options are `devices: ['Your computer',
+"Gitta's computer"]` and `treeView: 'remote'`; the object it returns then
+has `devices`, one entry per computer, and `show(i)` to bring computer `i`
+(0 or 1) on screen.
 
 ### The commit tree
 
