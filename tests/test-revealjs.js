@@ -58,20 +58,20 @@ async function waitFor(fn, ms, label) {
   await new Promise(r => win.addEventListener('load', r, { once: true }));
   const $ = (s) => win.document.querySelector(s);
 
-  await waitFor(() => $('#deck-repo .gs-input') && $('#deck-branch .gs-input'), 15000, 'both boxes to mount');
+  await waitFor(() => $('#gs-deck-repo .gs-input') && $('#gs-deck-branch .gs-input'), 15000, 'both boxes to mount');
   check('both boxes mount on their slides',
-    !!$('section #deck-repo .gs-input') && !!$('section #deck-branch .gs-input'));
+    !!$('section #gs-deck-repo .gs-input') && !!$('section #gs-deck-branch .gs-input'));
   check('no <section> inside a box (reveal.js would take it for a slide)',
     win.document.querySelectorAll('.gs section').length === 0);
   check('boxes on slides switch to the fill-the-slide layout',
-    $('#deck-repo').classList.contains('gs-fill') && $('#deck-branch').classList.contains('gs-fill'));
-  check('the slide box offers the editor', !!$('#deck-repo .gs-wtab[data-view="editor"]'));
+    $('#gs-deck-repo').classList.contains('gs-fill') && $('#gs-deck-branch').classList.contains('gs-fill'));
+  check('the slide box offers the editor', !!$('#gs-deck-repo .gs-wtab[data-view="editor"]'));
   check('the slide box has a button for the commit tree, closed to start',
-    !!$('#deck-repo .gs-tree-btn') && $('#deck-repo .gs-tree').hidden);
+    !!$('#gs-deck-repo .gs-tree-btn') && $('#gs-deck-repo .gs-tree').hidden);
   check('the slide box offers two views',
-    Array.from(win.document.querySelectorAll('#deck-repo .gs-tab')).filter(t => !t.hidden).length === 2);
-  check('the later slide shows the tree', $('#deck-branch .gs-tree') && !$('#deck-branch .gs-tree').hidden);
-  check('the later slide has no panels', $('#deck-branch .gs-viz').hidden === true);
+    Array.from(win.document.querySelectorAll('#gs-deck-repo .gs-tab')).filter(t => !t.hidden).length === 2);
+  check('the later slide shows the tree', $('#gs-deck-branch .gs-tree') && !$('#gs-deck-branch .gs-tree').hidden);
+  check('the later slide has no panels', $('#gs-deck-branch .gs-viz').hidden === true);
 
   const type = async (id, line) => {
     const input = $('#' + id + ' .gs-input');
@@ -83,23 +83,23 @@ async function waitFor(fn, ms, label) {
   };
   const done = (id) => win.document.querySelectorAll('#' + id + ' .gs-task.is-done').length;
 
-  for (const l of ['git init', 'echo "hi" > a.txt', 'git add .', 'git commit -m "First"']) await type('deck-repo', l);
-  check('the first slide\'s tasks complete', done('deck-repo') === 2, done('deck-repo'));
+  for (const l of ['git init', 'echo "hi" > a.txt', 'git add .', 'git commit -m "First"']) await type('gs-deck-repo', l);
+  check('the first slide\'s tasks complete', done('gs-deck-repo') === 2, done('gs-deck-repo'));
   await sleep(100);
   check('the later slide sees the first slide\'s commit',
-    /C0/.test($('#deck-branch .gs-tree-svg').textContent), $('#deck-branch .gs-tree-svg').textContent);
+    /C0/.test($('#gs-deck-branch .gs-tree-svg').textContent), $('#gs-deck-branch .gs-tree-svg').textContent);
 
   for (const l of ['git checkout -b idea', 'echo "idea" > idea.txt', 'git add .', 'git commit -m "Idea"',
-    'git checkout main', 'git merge idea']) await type('deck-branch', l);
-  check('the later slide\'s tasks complete', done('deck-branch') === 3,
-    $('#deck-branch .gs-tasks').textContent);
-  check('the first slide follows along', /idea/.test($('#deck-repo .gs-graph').textContent),
-    $('#deck-repo .gs-graph').textContent);
+    'git checkout main', 'git merge idea']) await type('gs-deck-branch', l);
+  check('the later slide\'s tasks complete', done('gs-deck-branch') === 3,
+    $('#gs-deck-branch .gs-tasks').textContent);
+  check('the first slide follows along', /idea/.test($('#gs-deck-repo .gs-graph').textContent),
+    $('#gs-deck-repo .gs-graph').textContent);
 
   // ---- a scripted slide: two reveal.js fragments per command ----
   const R = win.Reveal;
-  const sid = '#deck-script';
-  const steps = win.document.querySelectorAll('.gs-step[data-gs-for="deck-script"]');
+  const sid = '#gs-deck-script';
+  const steps = win.document.querySelectorAll('.gs-step[data-gs-for="gs-deck-script"]');
   check('the filter put two fragments per scripted command beside the box', steps.length === 12, steps.length);
   check('the fragments sit outside the box', !$(sid + ' .gs-step'));
   const count = () => $(sid + ' .gs-script-count').textContent;
@@ -172,12 +172,12 @@ async function waitFor(fn, ms, label) {
 
   // browser zoom: reveal.js scales the slide back to fit, so the boxes
   // take the zoom level from devicePixelRatio and size their text by it
-  check('a slide box starts at 100% zoom', $('#deck-repo').style.getPropertyValue('--gs-zoom') === '1',
-    $('#deck-repo').style.getPropertyValue('--gs-zoom'));
+  check('a slide box starts at 100% zoom', $('#gs-deck-repo').style.getPropertyValue('--gs-zoom') === '1',
+    $('#gs-deck-repo').style.getPropertyValue('--gs-zoom'));
   Object.defineProperty(win, 'devicePixelRatio', { get: () => 1.5, configurable: true });
   win.dispatchEvent(new win.Event('resize'));
-  check('zooming to 150% scales the slide box text', $('#deck-repo').style.getPropertyValue('--gs-zoom') === '1.5',
-    $('#deck-repo').style.getPropertyValue('--gs-zoom'));
+  check('zooming to 150% scales the slide box text', $('#gs-deck-repo').style.getPropertyValue('--gs-zoom') === '1.5',
+    $('#gs-deck-repo').style.getPropertyValue('--gs-zoom'));
   Object.defineProperty(win, 'devicePixelRatio', { get: () => 1, configurable: true });
   win.dispatchEvent(new win.Event('resize'));
 

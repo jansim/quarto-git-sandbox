@@ -108,7 +108,7 @@ All options are optional.
 
 | Option | What it does |
 |---|---|
-| `id` | HTML id. Default `git-sandbox-1`, `-2`, … |
+| `id` | Name for `share`. Default `git-sandbox-1`, `-2`, …; the HTML id is `gs-` plus this. |
 | `title` | Header text. Markdown allowed. |
 | `prompt` | Shell prompt; also names the project folder. Default `~/project $`. |
 | `intro` | Terminal text shown on load. [Colour tags](scene.qmd#intro), not Markdown. |
