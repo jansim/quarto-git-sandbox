@@ -795,10 +795,17 @@
     return g;
   }
 
+  var anonCount = 0;
   function mount(selector, config) {
     config = config || {};
     var host = typeof selector === 'string' ? document.querySelector(selector) : selector;
     if (!host) return null;
+    // a container without an id still needs one of its own, for the input's
+    // label and the reveal.js steps; boxes that share use the given ids
+    if (!host.id) {
+      do { anonCount++; } while (document.getElementById('git-sandbox-' + anonCount));
+      host.id = 'git-sandbox-' + anonCount;
+    }
 
     // isomorphic-git's index code calls a global Buffer. The bundle shipped
     // with this lesson provides one; a bare CDN copy of isomorphic-git does not.
@@ -868,7 +875,9 @@
                 '<span class="gs-wtab-dirty" title="Unsaved changes" hidden>●<span class="gs-sr"> (unsaved changes)</span></span></button>' +
             '</div>'
           : '') +
-        '<span class="gs-eyebrow">' + esc(config.title || 'Git sandbox') + '</span>' +
+        // the title is HTML, like task text: the Quarto filter renders its
+        // Markdown, and an embedding page writes HTML directly
+        (config.title ? '<span class="gs-eyebrow">' + config.title + '</span>' : '') +
         '<span class="gs-state"></span>' +
         '<button type="button" class="gs-undo" disabled>Undo</button>' +
         '<button type="button" class="gs-reset">Reset</button>' +
@@ -882,8 +891,8 @@
           '<div class="gs-view" role="tabpanel" data-view="terminal">' +
             '<div class="gs-out" role="log" aria-live="polite" aria-label="Terminal output"></div>' +
             '<form class="gs-input-row" autocomplete="off">' +
-              '<label class="gs-prompt" for="' + (host.id || 'gs') + '-in">' + esc(config.prompt || '~/project $') + '</label>' +
-              '<input class="gs-input" id="' + (host.id || 'gs') + '-in" type="text" spellcheck="false"' +
+              '<label class="gs-prompt" for="' + host.id + '-in">' + esc(config.prompt || '~/project $') + '</label>' +
+              '<input class="gs-input" id="' + host.id + '-in" type="text" spellcheck="false"' +
               ' autocapitalize="off" autocorrect="off" aria-label="Type a git command"' +
               ' placeholder="type a command and press Enter">' +
               (script.length
@@ -1001,7 +1010,7 @@
 
     // a long title is cut short to fit the bar; the full one is on hover
     var titleNode = host.querySelector('.gs-head > .gs-eyebrow');
-    titleNode.title = titleNode.textContent;
+    if (titleNode) titleNode.title = titleNode.textContent;
 
     var out = host.querySelector('.gs-out');
     var form = host.querySelector('.gs-input-row');
