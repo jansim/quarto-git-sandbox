@@ -1,35 +1,6 @@
-/* A box and the block that made it read as one example. */
-.gs-example {
-  margin: 1.5rem 0 2rem;
-}
-.gs-example > div.code-with-filename {
-  margin-top: 0.75rem;
-}
-.gs-example .code-with-filename-file {
-  font-size: 0.8rem;
-}
+.gs-example { margin: 1.5rem 0 2rem; }
+.gs-example > div.sourceCode { margin-top: 0.75rem; }
 
-/* Cards on the landing page that point to the feature pages. */
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 1rem;
-  margin: 1rem 0 2rem;
-}
-.feature-grid > div {
-  border: 1px solid var(--bs-border-color, #dee2e6);
-  border-radius: 0.5rem;
-  padding: 0.9rem 1rem;
-}
-.feature-grid > div p {
-  margin: 0.25rem 0 0;
-}
-.feature-grid > div p:first-child {
-  margin: 0;
-  font-weight: 600;
-}
-
-/* The demo deck, live on the reveal.js page. */
 .deck-frame {
   width: 100%;
   aspect-ratio: 16 / 10;

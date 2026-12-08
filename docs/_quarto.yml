@@ -8,7 +8,6 @@ website:
   site-url: https://jansim.github.io/quarto-git-sandbox/
   repo-url: https://github.com/jansim/quarto-git-sandbox
   repo-actions: [issue]
-  page-navigation: true
   navbar:
     left:
       - href: index.qmd
@@ -29,23 +28,10 @@ website:
       - icon: github
         href: https://github.com/jansim/quarto-git-sandbox
         aria-label: GitHub repository
-  sidebar:
-    style: docked
-    contents:
-      - index.qmd
-      - section: Features
-        contents:
-          - scene.qmd
-          - tasks.qmd
-          - remotes.qmd
-          - layout.qmd
-          - slides.qmd
-      - reference.qmd
   page-footer:
     center: "MIT licensed · [Source and issues on GitHub](https://github.com/jansim/quarto-git-sandbox)"
 
-# Every page gets the sandbox. `show-source` runs first and puts the block
-# that made each box right under it, so the two can never drift apart.
+# show-source puts the block that made each box right under it.
 filters:
   - _filters/show-source.lua
   - git-sandbox

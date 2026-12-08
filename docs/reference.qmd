@@ -1,78 +1,45 @@
 ---
 title: "Reference"
-description: "What the sandbox supports, what it leaves out, and how to use it without Quarto."
+description: "Supported commands, limits, and use without Quarto."
 ---
 
 ## Commands
 
 **Git:** `init`, `status [--ignored]`, `add [-f]`, `rm [--cached] [-r]`,
 `check-ignore`, `commit [-a] [-m]`, `restore [--staged] [--source=<commit>] <file>`,
-`reset [<file>]`, `reset [--soft|--mixed|--hard] [<commit>]`,
-`log [--oneline] [--all] [-<n>] [<branch|origin/branch|commit>]`, `diff`,
+`reset [--soft|--mixed|--hard] [<commit>|<file>]`,
+`log [--oneline] [--all] [-<n>] [<ref>]`, `diff`,
 `branch [-d] [-a|-r] [<name> [<start>]]`, `branch --set-upstream-to=origin/<branch>`,
 `checkout [-b] <branch> [<start>]`, `checkout --track origin/<branch>`,
-`checkout <commit>`, `switch [-c] <branch>`, `switch --detach <commit>`,
-`switch -`, `merge <branch | origin/branch | commit>`,
-`remote [-v] | remote add origin <url> | remove origin`, `clone <url>`,
+`checkout <commit>`, `switch [-c|--detach|-]`, `merge <ref>`,
+`remote [-v] | add origin <url> | remove origin`, `clone <url>`,
 `push [-u origin <branch>]`, `fetch`, `pull [origin <branch>]`,
-`config [--global] <key> [<value>]` (also `--list` and `--unset`), and `-h`
-on any of them.
+`config [--global] <key> [<value>]`, and `-h` on any of them.
 
-**Shell:** `ls [-a] [dir]`, `cat`, `echo "…" > file`, `echo "…" >> file`,
-`touch`, `rm [-rf]`, `mkdir`, `cd`, `pwd`, `whoami`, plus `help`, `clear`,
-`reset`, `undo`, and the authoring-only `rewind <n>`.
-
-- **Redirection:** `>` and `>>` work after any command, so
-  `git log --oneline > history.txt` writes a file.
-- **Globs:** unquoted `*`, `?` and `[…]` expand as in bash. Quoted, a
-  pattern reaches git as a pathspec.
-- **`.gitignore`** works as in git, in the top folder and in subfolders.
-- **`cd`** moves around inside the project; nothing outside it can be
-  reached.
-- **Config:** `user.name` and `user.email` sign commits and
-  `init.defaultBranch` names the first branch. Other keys are stored but
-  change nothing.
+**Shell:** `ls [-a]`, `cat`, `echo`, `touch`, `rm [-rf]`, `mkdir`, `cd`,
+`pwd`, `whoami`, `help`, `clear`, `reset`, `undo`, `rewind <n>`. `>` and
+`>>` redirect any command; globs expand as in bash; `.gitignore` works.
 
 ## In the box
 
-- **Undo** (the button, or typing `undo`) takes back the last command that
-  changed anything: repository, checklist and terminal rewind together, up
-  to 20 steps. **Reset** returns the box to its seeded state.
-- **The Editor tab** has a file browser that follows `cd`, with git status
-  letters and a switch for hidden files. It creates and edits files, and
-  saves with the Save button or Ctrl/Cmd+S. Unsaved edits are not seen by
-  `git status`.
-- **vim:** `git commit` without `-m` opens vim on the commit message, in
-  normal mode, as real git usually does. Press `i` to type, `Esc` to stop,
-  `:wq` to commit or `:q!` to give up.
-- The up arrow recalls earlier commands.
+- **Undo** takes back the last change (up to 20). **Reset** restores the seed.
+- **Editor tab:** file browser, create and edit files, Ctrl/Cmd+S to save.
+- `git commit` without `-m` opens vim: `i` to type, `Esc`, then `:wq`.
 
-## Left out on purpose
+## Not supported
 
-- **No network.** The remote is a mock inside the page, and `git clone`
-  copies that mock.
-- **No merge tool.** Conflicts leave markers in the files, as in git; the
-  reader edits them, `git add`s and commits.
-- **No `rebase`, `stash`, `cherry-pick` or `revert`** yet.
+No real network (the remote lives in the page), no merge tool (conflicts
+use markers), no `rebase`, `stash`, `cherry-pick` or `revert`.
 
 ## Without Quarto
 
 [`example-embed.html`](https://github.com/jansim/quarto-git-sandbox/blob/main/example-embed.html)
-runs a box on a plain HTML page: copy the files in
-`_extensions/git-sandbox/resources/`, load the scripts in the order the
-page does, and call `GitSandboxUI.mount()` with the same options in
-JavaScript (in camelCase, e.g. `treeView`). This suits platforms that take
-an HTML block or an iframe but not a Quarto document.
+shows a plain HTML page: load the scripts from
+`_extensions/git-sandbox/resources/` and call `GitSandboxUI.mount()` with
+the same options in camelCase.
 
-## On a learning platform
+## Embedding notes
 
-- **Page weight.** The Git engine is 260 KB (80 KB gzipped) and loads after
-  the page, so it never delays the first paint.
-- **Content Security Policy.** With `embed-resources: true`, scripts are
-  inlined as `data:` URIs, so `script-src` needs `data:`. `js:` conditions
-  need `'unsafe-eval'`; `when:` conditions do not.
-- **Accessibility.** Terminal output is an `aria-live` region, the input is
-  labelled, colours meet WCAG AA, and status is never shown by colour alone.
-
-The [README](https://github.com/jansim/quarto-git-sandbox#readme) has
-further detail on all of the above.
+- The Git engine is 80 KB gzipped and loads after the page.
+- With `embed-resources: true`, a CSP needs `script-src data:`.
+- Output is an `aria-live` region and colours meet WCAG AA.

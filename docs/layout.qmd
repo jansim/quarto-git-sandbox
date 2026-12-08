@@ -1,35 +1,26 @@
 ---
 title: "Layout"
-description: "Choose which parts of a box to show, and let several boxes share one repository."
+description: "Show or hide parts of a box, and share one repository between boxes."
 ---
 
-A full box has a terminal, an Editor tab, panels below the terminal and a
-commit tree on demand. Each part can be opened, folded or left out.
-
 ```yaml
-tree-view: toggle      # commit tree: toggle (default), true, false or remote
-editor: true           # false removes the Editor tab
-panels: toggle         # panels below the terminal: toggle (default), true or false
-panel-tabs: [files, changes, history, remote]   # which panels, in this order
+tree-view: toggle   # toggle (default), true, false, remote
+editor: true        # false removes the Editor tab
+panels: toggle      # toggle (default), true, false
+panel-tabs: [files, changes, history, remote]
 ```
 
 ## The commit tree
 
-`tree-view: true` opens a commit tree beside the box, drawn in the style
-of [Learn Git Branching](https://learngitbranching.js.org/). Commits are
-named `C0`, `C1`, … in the order they were made, each in the colour of the
-branch it was made on, and `main*` marks the branch `HEAD` is on. Every
-change animates: new commits grow out of their parents and branch labels
-glide to their new tips.
+`tree-view: true` opens a tree beside the box (it widens into the margin,
+or drops below on narrow screens). Commits are `C0`, `C1`, …; `main*` marks
+`HEAD`. `toggle` keeps it behind a header button.
 
 ```git-sandbox
 id: tree-flow
 title: Branch, commit, merge
 prompt: "~/sales-analysis $"
 tree-view: true
-intro: |
-  Watch the {y}Commit tree{/} on the right as you go.
-  Each command moves something there: commits, branch labels, or HEAD's {y}*{/}.
 seed: |
   git init
   echo "# Sales analysis" > README.md
@@ -39,65 +30,36 @@ seed: |
   git add .
   git commit -m "Load the sales data"
 tasks:
-  - text: Create and switch to a branch called `report`
+  - text: Switch to a new branch `report`
     when: on report
   - text: Commit on `report`
     when: commits on report >= 3
-  - text: Go back to `main` and merge `report` into it
+  - text: Merge `report` into `main`
     when: on main and merged report into main
 ```
 
-- With `tree-view: true` the box widens into the right margin to make
-  room. When the page is too narrow, the tree moves below the box.
-- With the default, `toggle`, the tree is closed and a graph button in the
-  header opens it. `false` removes the button.
-- `tree-view: remote` moves the tree into a card of its own that also
-  draws the remote; see [Remotes](remotes.qmd#two-computers-one-remote).
-
-## A terminal and nothing else
-
-For a quick demonstration, or a page with little room, leave out the
-editor and the panels. What remains is a terminal.
+## Terminal only
 
 ```git-sandbox
-id: terminal-only
+id: bare-terminal
 title: Just a terminal
 editor: false
 panels: false
 tree-view: false
-intro: |
-  No editor, no panels, no tree. Use {y}echo{/}, {y}cat{/} and {y}ls{/} for files.
 hints: [git init, 'echo "hello" > hello.txt', git status]
-```
-
-Somewhere in between, `panel-tabs` keeps only the panels a lesson needs.
-The first one listed opens first:
-
-```yaml
-panel-tabs: [history]          # only the commit graph
-panel-tabs: [remote, history]  # the Remote tab first
 ```
 
 ## Two boxes, one repository
 
-`share: <id>` makes a box a second view of another box's repository on the
-same page. Files and history are shared; title, tasks and layout are the
-box's own. The box below shares `tree-flow` from the top of this page:
-whatever you did there is already here, and the other way round.
+`share: <id>` shows another box's repository with its own title, tasks and
+layout, and no `seed`. This box shares `tree-flow` above.
 
 ```git-sandbox
 id: tree-flow-view
 share: tree-flow
-title: The same repository, later on
+title: The same repository
 panel-tabs: [history]
-intro: |
-  This box shares its repository with "Branch, commit, merge" above.
 tasks:
   - text: Delete the merged `report` branch
     when: merged report into main and not branch report
 ```
-
-A box with `share` takes no `seed`: the repository comes from the box it
-shares. **Reset** in either box starts the shared repository over. On
-slides, `share` lets a later slide come back to an earlier repository; see
-[reveal.js](slides.qmd#coming-back-to-a-repository).

@@ -1,34 +1,21 @@
 ---
 title: "Remotes"
-description: "Push, fetch, pull and clone against a remote that lives inside the page."
+description: "Push, fetch, pull and clone against a remote inside the page."
 ---
 
-`git remote add origin <url>` creates a mock remote: a second repository
-inside the page that stands in for GitHub. Nothing goes over the network,
-and any URL works. Once a remote exists, a **Remote** tab appears below
-the terminal with both histories side by side.
+`git remote add origin <url>` creates a mock remote in the page (any URL,
+no network) and adds a **Remote** panel. Push, fetch and pull behave as in
+git, including the `(fetch first)` rejection when the remote is ahead.
 
-Push, fetch and pull behave as in real git. The first push needs
-`-u origin <branch>`, `origin/main` appears in the local history after a
-fetch, and pushing while the remote is ahead is rejected with git's own
-`(fetch first)` message, so the push, reject, pull, push loop can be
-taught honestly.
+## Remote ahead of local
 
-## A colleague pushed while you were away
-
-To start with the remote ahead, make the colleague's commit in the seed,
-push it, and `rewind 1`: an authoring-only command that moves the local
-branch back, so the commit is now only on the remote.
+Push in the seed, then `rewind 1`: the commit stays only on the remote.
 
 ```git-sandbox
 id: remote-flow
 title: Pull, work, push
 prompt: "~/sales-analysis $"
 panel-tabs: [remote, files, changes, history]
-intro: |
-  A colleague pushed a commit while you were away: the remote is ahead.
-  Try {y}git push{/} first to see what a rejected push looks like.
-done-note: Pull, work, push, and the two histories agree again.
 seed: |
   git init
   git remote add origin https://github.com/acme/sales-analysis
@@ -42,33 +29,23 @@ seed: |
   git push
   rewind 1
 tasks:
-  - text: Ask the remote what is new with `git fetch`
+  - text: Fetch with `git fetch`
     when: ran /^\s*git\s+fetch\s*$/
-  - text: Bring the colleague's commit into your branch with `git pull`
+  - text: Pull the new commit with `git pull`
     when: commits on main >= 2
-  - text: Commit your own work and publish it with `git push`
+  - text: Commit something and `git push` it
     when: commits on main >= 3 and pushed
 ```
 
-In the Remote tab, the local half draws remote-tracking refs such as
-`origin/main` dashed: they are where the remote's branches were at the
-last push, fetch or pull. The remote half draws its branches as they are
-now.
-
 ## Starting from `git clone`
 
-To have readers start by cloning, build the remote in the seed and then
-delete the local copy with `rm -rf .git *`. The remote stays, the folder is
-empty, and `git clone <url>` brings it back with `origin` and an upstream
-set up. Any spelling of the URL works, `git@github.com:acme/sales.git`
-included.
+Build the remote, then `rm -rf .git *`. Check for the clone with `repo`
+(`remote` is already true).
 
 ```git-sandbox
 id: clone
 title: Clone a project
 prompt: "~/sales-analysis $"
-intro: |
-  The project is on the remote. Your folder is empty.
 hints: [git clone https://github.com/acme/sales-analysis]
 seed: |
   git init
@@ -83,19 +60,12 @@ tasks:
     when: repo
 ```
 
-The repository always lives in the project folder, so `git clone <url>`
-clones into it, as `git clone <url> .` would. Because the remote exists
-from the start, check for the clone with `repo`, not `remote`.
-
 ## Two computers, one remote
 
-`devices` puts two computers on the page, each a laptop with its own
-repository, both pushing to and pulling from one remote. The button above
-the laptop slides the other one into view. In the seed, `device 2` runs
-the lines after it on the second computer, and `device 1` switches back.
-
-`tree-view: remote` suits it: the commit tree moves into a card beside the
-box, with a tree for each computer and the remote's between them.
+`devices` gives two repositories sharing one remote; a button switches
+between them. In the seed, `device 2` runs the following lines on the
+second computer. Tasks tick on either computer. `tree-view: remote` shows
+all three trees in a side card.
 
 ```git-sandbox
 id: two-computers
@@ -103,8 +73,6 @@ title: Pull in Gitta's work
 prompt: "~/sales-analysis $"
 devices: [Your computer, Gitta's computer]
 tree-view: remote
-intro: |
-  Gitta pushed a forecast from her computer. Bring it into yours.
 seed: |
   git init
   git remote add origin https://github.com/acme/sales-analysis
@@ -119,13 +87,6 @@ seed: |
   git commit -m "Add a first forecast"
   git push
 tasks:
-  - text: Bring Gitta's commit into your branch with `git pull`
+  - text: Pull Gitta's commit
     when: merged origin/main into main
-  - text: Commit your own work and publish it with `git push`
-    when: commits on main >= 3 and pushed
 ```
-
-There is one checklist, shown on both computers: a task ticks when its
-condition holds on either. The intro and any `script` belong to the first
-computer. **Reset** on either starts both over, and `undo` takes back the
-last change on the computer that made it.

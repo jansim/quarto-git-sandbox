@@ -1,68 +1,22 @@
 ---
 title: "reveal.js slides"
-description: "Boxes on slides, commands that type themselves, and repositories that carry over from slide to slide."
+description: "Boxes on slides, self-typing commands, and repositories that carry across slides."
 ---
 
-A ` ```git-sandbox ` block works in a `revealjs` presentation as it does in
-a page. Add the filter to the deck's front matter:
+Use the filter with `format: revealjs` as with HTML. While the terminal has
+focus, keys go to it, not to reveal.js.
 
-```yaml
----
-title: "Git, one slide at a time"
-format: revealjs
-filters:
-  - git-sandbox
----
-```
+<iframe class="deck-frame" src="deck.html" title="Demo deck with git-sandbox boxes" loading="lazy"></iframe>
 
-On a slide the box fills the space below the slide title. Typing in it does
-not move the slides: reveal.js leaves keys alone while the terminal has
-focus. Click outside the box to navigate again.
-
-## The demo deck
-
-The deck below is live: click into it and use the arrow keys, or
-[open it on its own](deck.html){target="_blank"} to present it full screen.
-
-<iframe class="deck-frame" src="deck.html" title="A reveal.js deck with git-sandbox boxes on its slides" loading="lazy"></iframe>
-
-Its source is [`docs/deck.qmd`](https://github.com/jansim/quarto-git-sandbox/blob/main/docs/deck.qmd)
-in the repository. The sections below show the parts that matter.
-
-## A box on a slide
-
-Slides have less room than a page, so a slide box usually keeps the
-commit tree behind its header button and offers only a couple of panels:
-
-````markdown
-## Make a first commit
-
-```git-sandbox
-id: deck-repo
-title: Start a project
-prompt: "~/slides-demo $"
-tree-view: toggle
-panel-tabs: [files, history]
-intro: |
-  An empty folder. Make it a repository and commit a file.
-tasks:
-  - text: Turn the folder into a repository with `git init`
-    when: repo
-  - text: Create a file, stage it and commit it
-    when: commits >= 1
-```
-````
+[Open the deck full screen](deck.html){target="_blank"} ·
+[source](https://github.com/jansim/quarto-git-sandbox/blob/main/docs/deck.qmd)
 
 ## Commands that type themselves
 
-`script` lists commands for the box to play back. In a presentation each
-command takes two steps through the slide: the first types it into the
-prompt, the second runs it. Stepping back undoes both, restoring the
-repository exactly as it was. The steps are ordinary reveal.js fragments,
-so the arrow keys, a clicker and the slide URL all work as usual.
-
-Outside a presentation, the list behind the counter at the right of the
-prompt gets a **Next** button instead. Try it in this box:
+`script` lists commands to play back. On a slide each command is two
+fragments: one types it, the next runs it; stepping back undoes it.
+Outside a presentation, a **Next** button steps through instead (hover the
+`[0/6]` counter). Use `-m` on commits, or the script stops in vim.
 
 ```git-sandbox
 id: scripted
@@ -78,39 +32,29 @@ script: |
   git log --oneline
 ```
 
-- The counter at the right of the prompt, `[2/6]`, shows which command is
-  up. Hover it for the whole list: click a command to jump to it, or
-  **Skip** the one waiting in the prompt.
-- Pressing Enter on a typed command runs it, as the next step would, and
-  the audience can still type between steps.
-- Give every `git commit` a `-m`. Without one the script waits in vim until
-  someone saves.
+## Same repository on a later slide
 
-## Coming back to a repository
-
-`share` points a box at an earlier box's repository, so a later slide can
-pick up where an earlier one left off. The later box has its own title,
-tasks and layout, and no `seed`. In the deck above, the third slide does
-this with the repository from the second:
+`share` points a box at an earlier box's repository:
 
 ````markdown
+## Make a first commit
+
+```git-sandbox
+id: deck-repo
+panel-tabs: [files, history]
+tasks:
+  - text: Commit a file
+    when: commits >= 1
+```
+
 ## Meanwhile, on a later slide
 
 ```git-sandbox
-id: deck-branch
 share: deck-repo
-title: Branch and merge, same repository
-editor: false
 tree-view: true
 panels: false
-intro: |
-  This is the repository from the previous slide, commits and all.
 tasks:
-  - text: Create and switch to a branch called `idea`
-    when: on idea
-  - text: Commit on `idea`
-    when: commits on idea >= 2
-  - text: Go back to `main` and merge `idea`
+  - text: Merge a branch `idea` into `main`
     when: on main and merged idea into main
 ```
 ````
