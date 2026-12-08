@@ -528,6 +528,30 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   click(host.querySelector('.gs-wtab[data-view="terminal"]'));
   check('clicking Terminal swaps back', view() === 'terminal' && pane('editor').hidden === true);
 
+  /* ---------------- no title, no id: both optional ---------------- */
+  {
+    const a = win.document.createElement('div');
+    const b = win.document.createElement('div');
+    win.document.body.appendChild(a);
+    win.document.body.appendChild(b);
+    win.GitSandboxUI.mount(a, {});
+    win.GitSandboxUI.mount(b, {});
+    check('no title: header has no title element', !a.querySelector('.gs-head > .gs-eyebrow'),
+      a.querySelector('.gs-head').innerHTML.slice(0, 300));
+    check('no title: header still has its buttons', !!a.querySelector('.gs-head .gs-reset'));
+    check('no id: each box gets its own', a.id && b.id && a.id !== b.id, a.id + ' / ' + b.id);
+    check('no id: input ids are unique', a.querySelector('.gs-input').id !== b.querySelector('.gs-input').id &&
+      win.document.querySelectorAll('#' + a.querySelector('.gs-input').id).length === 1);
+    check('title given: shown', host.querySelector('.gs-head > .gs-eyebrow').textContent === 'Test sandbox');
+    const c = win.document.createElement('div');
+    win.document.body.appendChild(c);
+    win.GitSandboxUI.mount(c, { title: 'Run <code>git init</code> &amp; commit' });
+    const t = c.querySelector('.gs-head > .gs-eyebrow');
+    check('title is HTML, not escaped', t.querySelector('code') && t.textContent === 'Run git init & commit',
+      t.innerHTML);
+    check('title hover text is plain', t.title === 'Run git init & commit', t.title);
+  }
+
   /* ---------------- vim: git commit without -m ---------------- */
   {
     const box3 = win.document.createElement('div');

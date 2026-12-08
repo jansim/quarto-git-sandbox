@@ -360,7 +360,7 @@
       '   or: git diff [<options>] <commit>...<commit> [--] [<path>...]',
       '   or: git diff [<options>] <blob> <blob>',
       '   or: git diff [<options>] --no-index [--] <path> <path> [<pathspec>...]'],
-    branch: ['usage: git branch [<options>] [-r | -a] [--merged] [--no-merged]',
+    branch: ['usage: git branch [<options>] [-r | -a] [--merged] [--no-merged] [(--forked <branch>)...]',
       '   or: git branch [<options>] [-f] [--recurse-submodules] <branch-name> [<start-point>]',
       '   or: git branch [<options>] [-l] [<pattern>...]',
       '   or: git branch [<options>] [-r] (-d | -D) <branch-name>...',

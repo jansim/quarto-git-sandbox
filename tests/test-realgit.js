@@ -312,11 +312,13 @@ async function scenario(name, steps) {
 
   await scenario('help, config and redirection', [
     // git exits 129 after -h; the sandbox treats it as success
-    ...['init', 'status', 'add', 'rm', 'restore', 'reset', 'log', 'branch', 'checkout',
+    ...['init', 'status', 'add', 'rm', 'restore', 'reset', 'log', 'checkout',
       'switch', 'merge', 'remote', 'push', 'pull', 'fetch', 'clone', 'stash', 'check-ignore']
       .map((c) => ({ cmd: 'git ' + c + ' -h', firstLine: true, ok: true })),
     // the sandbox has git 2.55's wording; older gits word these two differently
     ...['commit', 'config'].map((c) => ({ cmd: 'git ' + c + ' -h', firstLine: true, ok: true, minGit: '2.55' })),
+    // git 2.56 added --forked to the first line of `git branch -h`
+    { cmd: 'git branch -h', firstLine: true, ok: true, minGit: '2.56' },
     { cmd: 'git config pull.rebase false', exact: true },
     { cmd: 'git config --global user.name "Ada Lovelace"', exact: true },
     { cmd: 'git config user.name', exact: true },
