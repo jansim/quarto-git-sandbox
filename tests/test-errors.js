@@ -73,7 +73,7 @@ function render(fixture) {
       .map(s => s.match(/id="([^"]+)"/)[1]);
     check('duplicate ids both render', ids.length === 2, JSON.stringify(ids));
     check('duplicate ids are made unique', new Set(ids).size === ids.length, JSON.stringify(ids));
-    check('first duplicate keeps the authored id', ids[0] === 'duplicated', JSON.stringify(ids));
+    check('first duplicate keeps the authored id', ids[0] === 'gs-duplicated', JSON.stringify(ids));
 
     // a broken block must not take the assets or the good blocks with it
     check('assets still injected alongside broken blocks',
@@ -117,7 +117,7 @@ function render(fixture) {
     for (let i = 0; i < 150 && !win.document.querySelector('.gs-task'); i++) await sleep(80);
     await sleep(200);
 
-    const host = win.document.querySelector('#broken-conditions');
+    const host = win.document.querySelector('#gs-broken-conditions');
     check('exercise still mounted', !!host && !!host.querySelector('.gs-input'),
       host ? host.innerHTML.slice(0, 200) : 'no host');
     if (!host || !host.querySelector('.gs-tasks')) {
@@ -138,6 +138,17 @@ function render(fixture) {
       'done: ' + host.querySelectorAll('.gs-task.is-done').length + ' :: ' + text);
     check('a broken task never shows the completion note', !/gs-done/.test(host.innerHTML));
 
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+
+  /* ----------- a box may have the same id as a heading ----------- */
+  {
+    // Pandoc gives the heading "Terminal only" and its section the id
+    // terminal-only; the box must not take it, or it mounts over the section
+    const { html, dir } = render('heading-id.qmd');
+    check('the heading keeps its id', /<section id="terminal-only"/.test(html));
+    check('the box gets a prefixed id', /<div class="git-sandbox" id="gs-terminal-only"/.test(html) &&
+      /__gsPending[^\n]*push\(\["#gs-terminal-only"/.test(html));
     fs.rmSync(dir, { recursive: true, force: true });
   }
 
