@@ -1206,8 +1206,14 @@
   background: var(--gs-surface);
   border-top: 1px solid var(--gs-blue-50);
   border-bottom: 1px solid var(--gs-blue-50);
+  /* in step with the ring, so the rule fades as a neighbour lights up */
+  transition: border-color 0.4s;
 }
 .gs-wt-remote:last-child { border-bottom: 0; }
+/* the band's rule would cut across the ring's rounded corner: fade the
+   edge that the ringed (active) tree touches; the other edge stays */
+.gs-wt-device.is-active + .gs-wt-remote { border-top-color: transparent; }
+.gs-wt-remote:has(+ .gs-wt-device.is-active) { border-bottom-color: transparent; }
 .gs-wt-head {
   display: flex;
   align-items: center;
