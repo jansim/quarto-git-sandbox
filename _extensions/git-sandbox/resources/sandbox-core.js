@@ -211,6 +211,10 @@
     return {
       promises: promises,
       _store: store,
+      _clear: function () {
+        store.clear();
+        store.set('/', { type: 'dir', mode: 16877, mtimeMs: Date.now(), ino: inode++ });
+      },
       _norm: norm,
       _dirname: dirname,
       _basename: basename
@@ -443,7 +447,12 @@
     var gitlib = options.git || (typeof self !== 'undefined' ? self.git : null);
     if (!gitlib) throw new Error('isomorphic-git not found');
 
-    var fs = createMemFS();
+    // The store and the mock remote. A second sandbox given this one's
+    // `world` is another computer: its own project folder in the same store,
+    // pushing to and fetching from the same remote.
+    var guest = !!options.world;
+    var world = options.world || { fs: createMemFS(), remoteUrl: null };
+    var fs = world.fs;
     var dir = options.dir || '/project';
     // Path shown to the user in messages and pwd; the real in-memory fs
     // stays rooted at `dir` regardless of what the prompt displays.
@@ -452,11 +461,10 @@
     // created by `git remote add origin <url>`. Push/pull/fetch move objects
     // and refs between it and the local repo — nothing leaves the page.
     var remoteGitdir = '/origin';
-    // The mock remote's URL once it exists, "on GitHub". Whether the local
-    // repository knows it is a separate matter, kept where git keeps it:
-    // remote.origin.url in .git/config (see originUrl). The two differ
-    // before a clone, or after the learner deletes .git.
-    var remoteUrl = null;
+    // The mock remote's URL once it exists, "on GitHub", is world.remoteUrl.
+    // Whether the local repository knows it is a separate matter, kept where
+    // git keeps it: remote.origin.url in .git/config (see originUrl). The two
+    // differ before a clone, or after the learner deletes .git.
     // where HEAD was before the last checkout or switch (a branch name or
     // a commit), for `git switch -`
     var prevHead = null;
@@ -1127,7 +1135,7 @@
       }
 
       // remote-tracking refs (origin/*) appear as grey pills, like real git log
-      if (remoteUrl) {
+      if (world.remoteUrl) {
         // origin/HEAD is left out: a pill saying where the remote's
         // default branch is would only crowd the graph
         var tracked = await trackingNames();
@@ -1157,7 +1165,7 @@
     // `git remote add origin <url>` has run. `remotes` lists every remote's
     // name; there is only ever `origin` for now, so `name` picks it.
     async function remoteModel(name) {
-      if (!remoteUrl) return null;
+      if (!world.remoteUrl) return null;
       var remotes = ['origin'];
       name = remotes.indexOf(name) !== -1 ? name : remotes[0];
       var names = await listRemoteBranchNames();
@@ -1180,7 +1188,7 @@
       }
       return {
         name: name, remotes: remotes,
-        url: remoteUrl,
+        url: world.remoteUrl,
         graph: { commits: commits, branches: names, head: null, detached: false },
         branch: branch, tracked: tracked, ahead: ahead, behind: behind
       };
@@ -2121,9 +2129,9 @@
             if (linked) return { out: 'error: remote origin already exists.', ok: false };
             // the first `remote add` creates the mock remote; after that
             // (say, in a fresh `git init`) it only links to it again
-            if (!remoteUrl) {
+            if (!world.remoteUrl) {
               await gitlib.init({ fs: fs, gitdir: remoteGitdir, bare: true, defaultBranch: defaultBranch });
-              remoteUrl = rest[2];
+              world.remoteUrl = rest[2];
             }
             await gitlib.addRemote(opts({ remote: 'origin', url: rest[2] }));
             return { out: '', ok: true };
@@ -2153,9 +2161,9 @@
           if (cwd !== dir) {
             return { out: 'This sandbox keeps the repository at the top of the project.\nRun `cd ~` first, then `git clone`.', ok: false };
           }
-          if (!remoteUrl || urlKey(curl) !== urlKey(remoteUrl)) {
+          if (!world.remoteUrl || urlKey(curl) !== urlKey(world.remoteUrl)) {
             return { out: "fatal: repository '" + curl + "' does not exist" +
-              (remoteUrl ? "\nhint: this exercise's remote is " + remoteUrl : ''), ok: false };
+              (world.remoteUrl ? "\nhint: this exercise's remote is " + world.remoteUrl : ''), ok: false };
           }
           if ((await isRepo()) || (await fs.promises.readdir(dir)).length) {
             return { out: "fatal: destination path '.' already exists and is not an empty directory.", ok: false };
@@ -2799,7 +2807,7 @@
     function snapshot() {
       return {
         store: cloneStore(fs._store),
-        remoteUrl: remoteUrl,
+        remoteUrl: world.remoteUrl,
         prevHead: prevHead,
         merges: mergesDone.map(function (m) { return { from: m.from, into: m.into }; }),
         author: { name: author.name, email: author.email },
@@ -2815,7 +2823,7 @@
       // mutate the existing store so every closure holding `fs` stays valid
       fs._store.clear();
       cloned.forEach(function (v, k) { fs._store.set(k, v); });
-      remoteUrl = snap.remoteUrl;
+      world.remoteUrl = snap.remoteUrl;
       prevHead = snap.prevHead || null;
       mergesDone = snap.merges.map(function (m) { return { from: m.from, into: m.into }; });
       author = { name: snap.author.name, email: snap.author.email };
@@ -2828,7 +2836,7 @@
     // Did anything meaningful change since the snapshot? Compares content,
     // not mtimes, so rewriting a file with identical bytes does not count.
     function changedSince(snap) {
-      if (remoteUrl !== snap.remoteUrl) return true;
+      if (world.remoteUrl !== snap.remoteUrl) return true;
       if (mergesDone.length !== snap.merges.length) return true;
       if (author.name !== snap.author.name || author.email !== snap.author.email) return true;
       if (JSON.stringify(globalConfig) !== JSON.stringify(snap.globalConfig || {})) return true;
@@ -2850,10 +2858,14 @@
       return diff;
     }
 
+    // A guest computer's reset leaves the shared store alone: the sandbox
+    // that owns it wipes it, and its seed sets up both computers.
     async function reset(seed) {
-      fs = createMemFS();
+      if (!guest) {
+        fs._clear();
+        world.remoteUrl = null;
+      }
       repoReady = false;
-      remoteUrl = null;
       prevHead = null;
       mergesDone = [];
       author = { name: 'Your Name', email: 'you@example.com' };
@@ -2906,6 +2918,7 @@
           .then(function () { return fs.promises.writeFile(target, c); });
       },
       get fs() { return fs; },
+      world: world,
       get dir() { return dir; },
       git: gitlib
     };

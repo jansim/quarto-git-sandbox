@@ -1336,6 +1336,33 @@ async function scenario(name, fn) {
     check('rm -r removes a folder', r.ok && !(await sb.listTree()).length);
   });
 
+  /* ---------------- two computers, one remote ---------------- */
+  await scenario('two computers', async ({ sb, run, check }) => {
+    const other = Core.createSandbox({ git, dir: '/project-2', world: sb.world });
+    await run('git init');
+    await run('git remote add origin https://github.com/acme/demo');
+    await run('echo a > a.txt');
+    await run('git add .');
+    await run('git commit -m "First"');
+    await run('git push -u origin main');
+    check('the other computer clones the shared remote', (await other.run('git clone https://github.com/acme/demo')).ok);
+    check('with its own working files', (await other.listFiles()).join() === 'a.txt');
+    await other.run('echo b > b.txt');
+    await other.run('git add .');
+    await other.run('git commit -m "Second"');
+    check('and pushes to it', (await other.run('git push')).ok);
+    check('leaving the first computer untouched', (await sb.listFiles()).join() === 'a.txt');
+    await run('git fetch');
+    check('which then sees the push', (await sb.remoteModel()).behind === 1);
+    const snap = sb.snapshot();
+    await other.reset();
+    check("a guest's reset keeps the shared store", (await sb.listFiles()).join() === 'a.txt' && !!sb.world.remoteUrl);
+    sb.restore(snap);
+    await sb.reset();
+    check("the owner's reset wipes both computers and the remote",
+      !(await other.listTree()).length && !(await sb.remoteModel()));
+  });
+
   /* ---------------- report ---------------- */
   console.log('\n===== TRANSCRIPT: core happy path =====');
   console.log(mainLog.join('\n'));

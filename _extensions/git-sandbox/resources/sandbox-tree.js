@@ -221,9 +221,14 @@
       var fullW = Math.max(width, treeW + PAD_X * 2);
       var offset = (fullW - treeW) / 2;
 
+      // a tall stack of labels on a commit needs room above and below it
+      var reach = 0;
+      Object.keys(refs).forEach(function (k) { reach = Math.max(reach, Math.abs(refs[k].dy) + REF_H / 2 + 6); });
+      var padTop = Math.max(PAD_TOP, reach);
+
       var pos = {};
       function place(oid, start) {
-        pos[oid] = { x: offset + (start + span[oid] / 2) * colW - colW / 2 + R, y: PAD_TOP + depth[oid] * ROW_H };
+        pos[oid] = { x: offset + (start + span[oid] / 2) * colW - colW / 2 + R, y: padTop + depth[oid] * ROW_H };
         var s = start;
         kids[oid].forEach(function (k) { place(k, s); s += span[k]; });
       }
@@ -232,7 +237,7 @@
 
       var maxDepth = 0;
       Object.keys(depth).forEach(function (k) { maxDepth = Math.max(maxDepth, depth[k]); });
-      return { pos: pos, refs: refs, width: Math.ceil(fullW), height: PAD_TOP + maxDepth * ROW_H + R + 34 };
+      return { pos: pos, refs: refs, width: Math.ceil(fullW), height: padTop + maxDepth * ROW_H + Math.max(R + 34, reach) };
     }
 
     // Labels per commit, local branches first, the checked-out one on top.
@@ -283,9 +288,13 @@
       it.g.setAttribute('opacity', c.o.toFixed(3));
       it.box.setAttribute('y', (c.dy - REF_H / 2).toFixed(1));
       it.text.setAttribute('y', (c.dy + 4).toFixed(1));
-      // arrow from the label's left edge to the commit's rim
-      var tx = R + 3, ty = 0, fx = R + REF_GAP, fy = c.dy;
-      var ang = Math.atan2(fy - ty, fx - tx);
+      // Arrow from the label's left edge towards the commit's centre,
+      // stopping just short of its rim. Labels stacked on one commit then
+      // fan out and meet the rim at points of their own, rather than
+      // piling their arrowheads onto the same spot.
+      var fx = R + REF_GAP, fy = c.dy;
+      var ang = Math.atan2(fy, fx);
+      var tx = (R + 3) * Math.cos(ang), ty = (R + 3) * Math.sin(ang);
       var a1 = ang + 0.45, a2 = ang - 0.45, L = 7;
       it.arrow.setAttribute('d',
         'M' + fx.toFixed(1) + ',' + fy.toFixed(1) + ' L' + tx.toFixed(1) + ',' + ty.toFixed(1) +

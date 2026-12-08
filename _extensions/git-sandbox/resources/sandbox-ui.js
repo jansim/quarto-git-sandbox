@@ -98,13 +98,17 @@
       .filter(function (l) { return l !== '' && l.charAt(0) !== '#'; });
   }
 
-  // `seed` may be a function or a block of commands from YAML.
+  // `seed` may be a function or a block of commands from YAML. With two
+  // computers, `device 2` runs the lines after it on the second one, and
+  // `device 1` switches back.
   function normaliseSeed(seed) {
     if (typeof seed === 'function') return seed;
     var lines = commandLines(seed);
     if (!lines.length) return null;
-    return async function (sb) {
+    return async function (sb, devices) {
       for (var i = 0; i < lines.length; i++) {
+        var dev = /^device\s+([12])$/.exec(lines[i]);
+        if (dev && devices) { sb = devices[dev[1] - 1]; continue; }
         var r = await sb.run(lines[i]);
         if (r.editor) {
           throw new Error('seed command opened an editor: ' + lines[i] + ' — give git commit a message with -m');
@@ -805,17 +809,23 @@
     var g = key ? groups[key] : null;
     if (g) return g;
     g = {
-      sb: root.GitSandboxCore.createSandbox({
-        git: root.git,
-        displayDir: (config.prompt || '~/project').replace(/\s*\$\s*$/, '')
-      }),
+      sb: newSandbox(config),
       seed: null,
       ready: Promise.resolve(),
       undo: [],
-      members: []
+      members: [],
+      // starts the repository over from the seed, from whichever view
+      reset: function () { return g.sb.reset(g.seed); }
     };
     if (key) groups[key] = g;
     return g;
+  }
+
+  function newSandbox(config, extra) {
+    return root.GitSandboxCore.createSandbox(Object.assign({
+      git: root.git,
+      displayDir: (config.prompt || '~/project').replace(/\s*\$\s*$/, '')
+    }, extra));
   }
 
   var anonCount = 0;
@@ -823,6 +833,12 @@
     config = config || {};
     var host = typeof selector === 'string' ? document.querySelector(selector) : selector;
     if (!host) return null;
+    // two computers, or a commit tree of its own beside the box: the box
+    // (or both) are mounted inside a wrapper that holds the rest
+    var world = config._world;
+    if (!world && (config.devices || config.treeView === 'remote') && root.git && root.Buffer) {
+      return mountWorld(host, config);
+    }
     // a container without an id still needs one of its own, for the input's
     // label and the reveal.js steps; boxes that share use the given ids
     if (!host.id) {
@@ -848,16 +864,20 @@
     // repository: its own title, tasks, terminal and layout, the same files
     // and history.
     var shareKey = config.share ? String(config.share) : null;
-    var group = groupFor(shareKey || host.id || null, config);
-    var isOrigin = !shareKey;
-    var sb = group.sb;
+    var group = world ? world.group : groupFor(shareKey || host.id || null, config);
+    // the second computer, like a view, never seeds: the first one's seed
+    // sets up both
+    var isOrigin = !shareKey && !(world && world.index);
+    var sb = world ? group.sbs[world.index] : group.sb;
     var self = {};
     group.members.push(self);
     var history = [];
     var histIdx = -1;
     var busy = false;
     function setBusy(on) { busy = on; input.disabled = on; }
-    var tasks = normaliseTasks(config.tasks);
+    // two computers share one checklist: a task ticks when its condition
+    // holds on either
+    var tasks = world ? group.tasks : normaliseTasks(config.tasks);
     var seed = normaliseSeed(config.seed);
     // only the origin seeds a shared repository; a view that mounts before
     // its origin starts empty and catches up when the origin arrives
@@ -868,7 +888,9 @@
     // The learngitbranching-style pane: `tree-view: true` shows it beside
     // the box, 'toggle' (the default) puts a button in the header that
     // opens it, and false leaves it out.
-    var treeMode = root.GitSandboxTree ? showMode(config.treeView, 'toggle') : false;
+    // With `tree-view: remote` the tree is drawn into a card the world
+    // holds, outside the box.
+    var treeMode = root.GitSandboxTree && !(world && world.treeSvg) ? showMode(config.treeView, 'toggle') : false;
     var treeOn = treeMode !== false;
     var treeShown = treeMode === true;
     // The editor tab (and with it the tab strip) can be turned off.
@@ -1061,10 +1083,12 @@
     var vimStatus = host.querySelector('.gs-vim-status');
     // the open vim session, if any: { abandon() }
     var vim = null;
-    var treeScroll = host.querySelector('.gs-tree-scroll');
-    // commit names and branch colours, shared by the tree and every graph
-    var naming = root.GitSandboxTree.createNaming();
-    var tree = treeOn ? root.GitSandboxTree.createTreeView(host.querySelector('.gs-tree-svg'), naming) : null;
+    var treeSvg = world && world.treeSvg || (treeOn ? host.querySelector('.gs-tree-svg') : null);
+    var treeScroll = treeSvg && treeSvg.parentNode;
+    // commit names and branch colours, shared by the tree and every graph,
+    // and by both computers, so a commit is C1 wherever it is
+    var naming = world ? group.naming : root.GitSandboxTree.createNaming();
+    var tree = treeSvg ? root.GitSandboxTree.createTreeView(treeSvg, naming) : null;
     // the first drawing after a reset appears at once; later ones animate
     var treeInstant = true;
 
@@ -1128,9 +1152,9 @@
     function doUndo() {
       if (!canUndo()) {
         echo(promptText(), 'undo');
-        writeText(undoStack.length
-          ? 'The last change was made in another view of this repository. Undo it there.'
-          : 'Nothing to undo.');
+        writeText(!undoStack.length ? 'Nothing to undo.'
+          : 'The last change was made ' + (world ? 'on the other computer' : 'in another view of this repository') +
+            '. Undo it there.');
         return;
       }
       var entry = undoStack.pop();
@@ -1260,7 +1284,7 @@
         tree.redraw();
       }
     }
-    if (tree) {
+    if (treeOn) {
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitTree).observe(host);
       else root.addEventListener('resize', fitTree);
       fitTree();
@@ -1807,6 +1831,7 @@
       if (tree) drawTree(graph);
 
       var remote = await sb.remoteModel(remoteName);
+      if (world) world.drawRemote(remote);
       if (remote) {
         remoteWrap.hidden = false;
         remoteName = remote.name;
@@ -2212,7 +2237,10 @@
     // `initial`: the box is mounting, not being reset by the learner. A
     // view of a shared repository then shows it as it stands instead of
     // starting it over.
-    async function doReset(initial) {
+    // `follow`: the other computer's Reset started everything over, and this
+    // one starts over with it, keeping the repository it set up.
+    async function doReset(initial, follow) {
+      var keep = !!follow || (initial && !isOrigin);
       if (vim) {
         // abandon the commit in progress; the submit waiting on it bows out
         vim.abandon();
@@ -2225,7 +2253,7 @@
       // go too or they re-complete themselves on the very next refresh.
       history.length = 0;
       histIdx = 0;
-      if (!(initial && !isOrigin)) undoStack.length = 0;
+      if (!keep) undoStack.length = 0;
       tasks.forEach(function (t) { t._done = false; t._wasDone = false; });
       selectTab(defaultTab);
       // unsaved drafts belong to the run being thrown away
@@ -2238,17 +2266,20 @@
       fbCreate.hidden = true;
       upLevels = 0;
       expanded = {};
-      naming.reset();
-      if (tree) { tree.reset(); treeInstant = true; }
+      // a follower's names were handed out afresh by the computer that reset
+      if (!follow) {
+        naming.reset();
+        if (tree) { tree.reset(); treeInstant = true; }
+      }
       openCommits = {};
       commitInfo = {};
       stagesInstant = true;
       try {
-        if (initial && !isOrigin) {
+        if (keep) {
           await group.ready;
         } else {
           // a view's Reset starts the shared repository over from its seed
-          var resetting = sb.reset(group.seed);
+          var resetting = group.reset();
           group.ready = resetting.then(function () {}, function () {});
           await resetting;
         }
@@ -2258,8 +2289,16 @@
         return;
       }
       intro.forEach(function (l) { writeText(l); });
+      if (follow) writeText(follow);
       await refresh();
-      if (!(initial && !isOrigin)) notifyViews(initial ? '' : '{y}This repository was reset from another view.{/}');
+      if (keep) return;
+      if (world && !initial) {
+        group.members.forEach(function (m) {
+          if (m !== self) m.follow('{y}Everything was reset from the other computer.{/}');
+        });
+      } else {
+        notifyViews(initial ? '' : '{y}This repository was reset from another view.{/}');
+      }
     }
 
     form.addEventListener('submit', function (e) {
@@ -2542,6 +2581,7 @@
     }
     self.refresh = function () { return ready.then(refresh); };
     self.note = function (text) { writeText(text); };
+    self.follow = function (note) { return ready.then(function () { return doReset(false, note); }); };
 
     return {
       sandbox: sb, refresh: refresh, run: submit, ready: ready, tasks: tasks, tree: tree,
@@ -2553,6 +2593,143 @@
         position: function () { return scriptStep(); }
       }
     };
+  }
+
+  /* ------------------------------- world ----------------------------- */
+
+  var DEVICE_NAMES = ['Your computer', "Colleague's computer"];
+  var ICON_LEFT = icon('M13 8H3M7 4L3 8l4 4');
+  var ICON_RIGHT = icon('M3 8h10M9 4l4 4-4 4');
+  var ICON_SERVER = icon('M2.5 3h11v4h-11zM2.5 9h11v4h-11z');
+
+  // `devices`: two computers, each a box in a laptop, sliding past each
+  // other, that push to and pull from one remote. `tree-view: remote`: the
+  // commit tree in a card of its own beside the box(es), one tree per
+  // computer with the remote's between them. Either works without the other.
+  function mountWorld(host, config) {
+    var names = !config.devices ? [DEVICE_NAMES[0]] : [0, 1].map(function (i) {
+      return (Array.isArray(config.devices) && config.devices[i]) || DEVICE_NAMES[i];
+    });
+    var multi = names.length > 1;
+    var treeOn = config.treeView === 'remote';
+    var T = root.GitSandboxTree;
+
+    var group = groupFor(host.id || null, config);
+    group.naming = T.createNaming();
+    group.tasks = normaliseTasks(config.tasks);
+    group.sbs = multi ? [group.sb, newSandbox(config, { dir: '/project-2', world: group.sb.world })] : [group.sb];
+    // The first computer owns the store: its reset wipes both, then the seed
+    // sets both up again. Every tree starts afresh with it, not only the
+    // resetting computer's.
+    var trees = [];
+    group.reset = function () {
+      trees.forEach(function (t) { if (t) t.reset(); });
+      remoteInstant = true;
+      return group.sb.reset(async function (sb) {
+        if (multi) await group.sbs[1].reset();
+        if (group.seed) await group.seed(sb, multi && group.sbs);
+      });
+    };
+
+    function treeSection(cls, head) {
+      return '<div class="gs-wt ' + cls + '"><div class="gs-wt-head">' + head + '</div>' +
+        '<div class="gs-wt-scroll"><svg class="gs-tree-svg" xmlns="http://www.w3.org/2000/svg" role="img"></svg></div></div>';
+    }
+    function deviceSection(i) {
+      return treeSection('gs-wt-device gs-wt-device-' + (i + 1),
+        '<span class="gs-wt-swatch" aria-hidden="true"></span><span class="gs-eyebrow">' + esc(names[i]) + '</span>');
+    }
+    // the bar above a laptop names it, with a button over to the other one
+    function deviceBar(i) {
+      var to = 1 - i;
+      var btn = '<button type="button" class="gs-device-switch" data-to="' + to + '">' +
+        (to ? esc(names[to]) + ICON_RIGHT : ICON_LEFT + esc(names[to])) + '</button>';
+      return '<div class="gs-device-bar"><span>' + (to ? '' : btn) + '</span>' +
+        '<span class="gs-device-name">' + esc(names[i]) + '</span><span>' + (to ? btn : '') + '</span></div>';
+    }
+
+    host.classList.add('gs-world');
+    host.classList.toggle('gs-multi', multi);
+    host.innerHTML = '<div class="gs-world-row">' +
+      '<div class="gs-world-main"><div class="gs-world-track">' +
+        names.map(function (n, i) {
+          return '<div class="gs-device gs-device-' + (i + 1) + '">' + (multi
+            ? deviceBar(i) + '<div class="gs-laptop"><div class="gs-screen"></div></div>' +
+              '<div class="gs-laptop-base" aria-hidden="true"></div>'
+            : '<div class="gs-screen"></div>') + '</div>';
+        }).join('') +
+      '</div></div>' +
+      (treeOn
+        ? '<div class="gs gs-world-tree" role="complementary" aria-label="Commit trees">' +
+            deviceSection(0) +
+            treeSection('gs-wt-remote', ICON_SERVER + '<span class="gs-eyebrow">origin</span>' +
+              '<span class="gs-wt-note">shared remote</span>') +
+            (multi ? deviceSection(1) : '') +
+          '</div>'
+        : '') +
+      '</div>';
+
+    var devices = [].slice.call(host.querySelectorAll('.gs-device'));
+    var sections = [].slice.call(host.querySelectorAll('.gs-wt-device'));
+    var remoteSec = host.querySelector('.gs-wt-remote');
+    var remoteTree = remoteSec ? T.createTreeView(remoteSec.querySelector('.gs-tree-svg'), group.naming) : null;
+    var remoteInstant = true;
+    if (remoteSec) remoteSec.hidden = true;
+
+    // The remote's branches, drawn as branches: in its own tree they are
+    // not tracking copies of anything.
+    function drawRemote(remote) {
+      if (!remoteTree) return;
+      remoteSec.hidden = !remote;
+      if (!remote) return;
+      remoteTree.update({
+        commits: remote.graph.commits.map(function (c) {
+          return Object.assign({}, c, { refs: c.refs.map(function (r) {
+            return { name: r.name.replace(/^origin\//, '') };
+          }) });
+        }),
+        head: null, detached: false
+      }, remoteInstant);
+      remoteInstant = false;
+      // the newest commits are at the bottom, and are what changed
+      remoteSec.lastChild.scrollTop = remoteSec.lastChild.scrollHeight;
+    }
+
+    var apis = devices.map(function (d, i) {
+      var screen = d.querySelector('.gs-screen');
+      screen.id = (host.id || 'git-sandbox') + '-' + (i + 1);
+      return mount(screen, Object.assign({}, config,
+        // the intro, script and seed belong to the first computer
+        i ? { intro: null, script: null, seed: null } : {},
+        { devices: null, _world: {
+          group: group, index: i, drawRemote: drawRemote,
+          treeSvg: sections[i] ? sections[i].querySelector('.gs-tree-svg') : null
+        } }));
+    });
+    trees = apis.map(function (a) { return a.tree; }).concat(remoteTree || []);
+
+    var tree = host.querySelector('.gs-world-tree');
+    if (tree && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(function () { trees.forEach(function (t) { if (t) t.redraw(); }); }).observe(tree);
+    }
+
+    // One computer on screen at a time; the other slides in from the side
+    // and is out of reach (inert) until it does.
+    function show(i, focus) {
+      host.classList.toggle('gs-show-2', i === 1);
+      devices.forEach(function (d, k) {
+        d.classList.toggle('is-active', k === i);
+        if (k === i) d.removeAttribute('inert'); else d.setAttribute('inert', '');
+      });
+      sections.forEach(function (s, k) { s.classList.toggle('is-active', multi && k === i); });
+      if (focus) devices[i].querySelector('.gs-device-switch').focus({ preventScroll: true });
+    }
+    host.querySelectorAll('.gs-device-switch').forEach(function (b) {
+      b.addEventListener('click', function () { show(+b.getAttribute('data-to'), true); });
+    });
+    show(0);
+
+    return Object.assign({}, apis[0], { devices: apis, show: show });
   }
 
   function boot() {

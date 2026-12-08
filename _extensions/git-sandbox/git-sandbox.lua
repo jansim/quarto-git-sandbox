@@ -116,7 +116,8 @@ end
 local BLOCK_KEYS = {
   id = true, title = true, prompt = true, intro = true, hints = true,
   seed = true, tasks = true, ['done-note'] = true, ['tree-view'] = true,
-  editor = true, panels = true, ['panel-tabs'] = true, share = true, script = true
+  editor = true, panels = true, ['panel-tabs'] = true, share = true, script = true,
+  devices = true
 }
 local PANEL_NAMES = { 'files', 'changes', 'history', 'remote' }
 local TASK_KEYS = { text = true, ['when'] = true, js = true }
@@ -181,24 +182,42 @@ local function build_config(cfg, problems)
   end
 
   -- yaml.lua leaves scalars as strings, so spell out what counts as on.
-  -- Returns true, false, 'toggle' (when allowed), or nil if unset or bad.
-  local function switch(key, allow_toggle)
+  -- Returns true, false, one of the `words` allowed besides, or nil if
+  -- unset or bad.
+  local function switch(key, words)
     local raw = cfg[key]
     if raw == nil or raw == '' then return nil end
     local v = tostring(raw):lower()
     if v == 'true' or v == 'yes' or v == 'on' then return true end
     if v == 'false' or v == 'no' or v == 'off' then return false end
-    if allow_toggle and v == 'toggle' then return 'toggle' end
+    for _, w in ipairs(words or {}) do if v == w then return w end end
     problems[#problems + 1] = ('"%s" must be %s, got "%s"'):format(
-      key, allow_toggle and 'true, false or toggle' or 'true or false', tostring(raw))
+      key, table.concat({ 'true', 'false', table.unpack(words or {}) }, ', '):gsub(', ([^,]+)$', ' or %1'),
+      tostring(raw))
     return nil
+  end
+
+  -- two computers sharing one remote: true, or the two computers' names
+  local devices = cfg.devices
+  if is_array(devices) then
+    if #devices ~= 2 then
+      problems[#problems + 1] = ('"devices" lists %d computers; give two names, like ' ..
+        '[Your computer, Gitta\'s computer]'):format(#devices)
+    else
+      out.devices = { tostring(devices[1]), tostring(devices[2]) }
+    end
+  elseif switch('devices') then
+    out.devices = true
+  end
+  if out.devices and out.share then
+    problems[#problems + 1] = '"devices" cannot be combined with "share"'
   end
 
   -- left unset, the browser applies the defaults: tree-view and panels
   -- 'toggle', editor true
-  local tree = switch('tree-view', true)
+  local tree = switch('tree-view', { 'toggle', 'remote' })
   if tree ~= nil then out.treeView = tree end
-  local panels = switch('panels', true)
+  local panels = switch('panels', { 'toggle' })
   if panels ~= nil then out.panels = panels end
   local editor = switch('editor', false)
   if editor ~= nil then out.editor = editor end
@@ -333,7 +352,8 @@ function CodeBlock(el)
   -- The tree pane needs room beside the box, so let the exercise run on
   -- into the right margin, as Quarto's own wide figures do.
   -- (A tree that opens on demand drops below the box when there is no room.)
-  local classes = config.treeView == true and 'git-sandbox column-page-right' or 'git-sandbox'
+  local wide = config.treeView == true or config.treeView == 'remote'
+  local classes = wide and 'git-sandbox column-page-right' or 'git-sandbox'
   -- On a slide each scripted command gets two reveal.js fragments: the
   -- first types it into the prompt, the second runs it. They sit outside
   -- the box, whose contents the browser replaces when it mounts, and are
