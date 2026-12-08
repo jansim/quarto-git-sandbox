@@ -20,6 +20,20 @@ description: "Supported commands, limits, and use without Quarto."
 `pwd`, `whoami`, `help`, `clear`, `reset`, `undo`, `rewind <n>`. `>` and
 `>>` redirect any command; globs expand as in bash; `.gitignore` works.
 
+## Details
+
+- **Folders:** the repository is always the project folder. `cd` moves
+  inside it (`cd ~` returns to the top), and relative paths resolve from
+  the current folder, as in git.
+- **`.gitignore`:** ignored files drop out of `git status` and `git add .`;
+  `git add -f` and `git status --ignored` work. Already-tracked files stay
+  tracked until `git rm --cached`.
+- **Upstreams:** `git status` says whether the branch is ahead of or behind
+  `origin/<branch>` as of the last fetch. `git switch <branch>` for a branch
+  that only exists on the remote creates a tracking branch.
+- **Other formats:** in PDF, Word or Markdown output each box becomes a note
+  listing its tasks.
+
 ## In the box
 
 - **Undo** takes back the last change (up to 20). **Reset** restores the seed.

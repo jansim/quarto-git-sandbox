@@ -34,7 +34,7 @@ jobs:
       # docs/_extensions is a symlink to the extension at the top of the
       # repository, so the site always documents the code beside it.
       - name: Render the documentation
-        run: quarto render docs
+        run: ./docs/build.sh
 
       - uses: actions/configure-pages@v5
 
