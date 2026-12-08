@@ -199,7 +199,7 @@ local function build_config(cfg, problems)
 
   -- two computers sharing one remote: true, or the two computers' names
   local devices = cfg.devices
-  if is_array(devices) and devices ~= '' then
+  if is_array(devices) then
     if #devices ~= 2 then
       problems[#problems + 1] = ('"devices" lists %d computers; give two names, like ' ..
         '[Your computer, Gitta\'s computer]'):format(#devices)

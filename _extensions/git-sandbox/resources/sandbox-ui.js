@@ -2617,19 +2617,19 @@
     var group = groupFor(host.id || null, config);
     group.naming = T.createNaming();
     group.tasks = normaliseTasks(config.tasks);
-    if (multi) {
-      group.sbs = [group.sb, newSandbox(config, { dir: '/project-2', world: group.sb.world })];
-      // the first computer owns the store: its reset wipes both, then the
-      // seed sets both up again
-      group.reset = function () {
-        return group.sb.reset(async function (sb) {
-          await group.sbs[1].reset();
-          if (group.seed) await group.seed(sb, group.sbs);
-        });
-      };
-    } else {
-      group.sbs = [group.sb];
-    }
+    group.sbs = multi ? [group.sb, newSandbox(config, { dir: '/project-2', world: group.sb.world })] : [group.sb];
+    // The first computer owns the store: its reset wipes both, then the seed
+    // sets both up again. Every tree starts afresh with it, not only the
+    // resetting computer's.
+    var trees = [];
+    group.reset = function () {
+      trees.forEach(function (t) { if (t) t.reset(); });
+      remoteInstant = true;
+      return group.sb.reset(async function (sb) {
+        if (multi) await group.sbs[1].reset();
+        if (group.seed) await group.seed(sb, multi && group.sbs);
+      });
+    };
 
     function treeSection(cls, head) {
       return '<div class="gs-wt ' + cls + '"><div class="gs-wt-head">' + head + '</div>' +
@@ -2691,6 +2691,8 @@
         head: null, detached: false
       }, remoteInstant);
       remoteInstant = false;
+      // the newest commits are at the bottom, and are what changed
+      remoteSec.lastChild.scrollTop = remoteSec.lastChild.scrollHeight;
     }
 
     var apis = devices.map(function (d, i) {
@@ -2704,15 +2706,7 @@
           treeSvg: sections[i] ? sections[i].querySelector('.gs-tree-svg') : null
         } }));
     });
-    var trees = apis.map(function (a) { return a.tree; }).concat(remoteTree || []);
-
-    // a reset starts every tree afresh, not only the resetting computer's
-    var resetGroup = group.reset;
-    group.reset = function () {
-      trees.forEach(function (t) { if (t) t.reset(); });
-      remoteInstant = true;
-      return resetGroup();
-    };
+    trees = apis.map(function (a) { return a.tree; }).concat(remoteTree || []);
 
     var tree = host.querySelector('.gs-world-tree');
     if (tree && typeof ResizeObserver !== 'undefined') {
