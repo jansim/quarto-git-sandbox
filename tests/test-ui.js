@@ -543,6 +543,13 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     check('no id: input ids are unique', a.querySelector('.gs-input').id !== b.querySelector('.gs-input').id &&
       win.document.querySelectorAll('#' + a.querySelector('.gs-input').id).length === 1);
     check('title given: shown', host.querySelector('.gs-head > .gs-eyebrow').textContent === 'Test sandbox');
+    const c = win.document.createElement('div');
+    win.document.body.appendChild(c);
+    win.GitSandboxUI.mount(c, { title: 'Run <code>git init</code> &amp; commit' });
+    const t = c.querySelector('.gs-head > .gs-eyebrow');
+    check('title is HTML, not escaped', t.querySelector('code') && t.textContent === 'Run git init & commit',
+      t.innerHTML);
+    check('title hover text is plain', t.title === 'Run git init & commit', t.title);
   }
 
   /* ---------------- vim: git commit without -m ---------------- */

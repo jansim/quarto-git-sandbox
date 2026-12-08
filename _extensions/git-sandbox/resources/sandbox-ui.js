@@ -774,7 +774,9 @@
                 '<span class="gs-wtab-dirty" title="Unsaved changes" hidden>●<span class="gs-sr"> (unsaved changes)</span></span></button>' +
             '</div>'
           : '') +
-        (config.title ? '<span class="gs-eyebrow">' + esc(config.title) + '</span>' : '') +
+        // the title is HTML, like task text: the Quarto filter renders its
+        // Markdown, and an embedding page writes HTML directly
+        (config.title ? '<span class="gs-eyebrow">' + config.title + '</span>' : '') +
         '<span class="gs-state"></span>' +
         '<button type="button" class="gs-undo" disabled>Undo</button>' +
         '<button type="button" class="gs-reset">Reset</button>' +
