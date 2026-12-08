@@ -1,0 +1,142 @@
+---
+title: "Tasks and conditions"
+description: "Turn a box into an exercise with a checklist that ticks itself."
+---
+
+A box does not need tasks. When you want readers to reach a particular
+state, though, `tasks` adds a checklist above the terminal. Each task has
+a `text:`, which is Markdown, and a `when:` condition on the repository.
+A task ticks as soon as its condition holds, and stays ticked, so you can
+check for states the reader passes through on the way.
+
+## A first checklist
+
+The tasks below show the condition that checks each one. They can be done
+in any order.
+
+```git-sandbox
+id: when-playground
+title: Three conditions
+prompt: "~/demo-project $"
+intro: |
+  Each task shows the {y}when:{/} condition that checks it.
+done-note: Every condition here is one line of YAML.
+seed: |
+  git init
+  echo "# Demo project" > README.md
+  git add .
+  git commit -m "Add the README"
+tasks:
+  - text: 'Create a branch called `docs` (`when: branch docs`)'
+    when: branch docs
+  - text: 'Add a file mentioning Setup (`when: file SETUP.md contains "Setup"`)'
+    when: file SETUP.md contains "Setup"
+  - text: 'Bring it into `main` (`when: on main and merged docs into main`)'
+    when: on main and merged docs into main
+```
+
+`done-note` is shown once every task has ticked. Like task text, it is
+Markdown.
+
+## The `when:` language
+
+| Condition | True when |
+|---|---|
+| `repo` | `git init` has been run |
+| `clean` | Nothing is uncommitted or untracked |
+| `staged` | Something is in the staging area |
+| `commits >= 3` | At least three commits exist. `>`, `<`, `<=`, `==` and `=` work too; a bare number means `>=` |
+| `commits on report >= 2` | Two commits are reachable from the `report` branch |
+| `branch report` | A branch called `report` exists |
+| `on main` | `HEAD` is on `main` |
+| `detached` | `HEAD` points at a commit rather than a branch |
+| `merged report into main` | A `git merge` or `git pull` brought `report` into `main`, and the result is still in `main`'s history. Fast-forwards count; a merge that was "Already up to date" does not |
+| `merge commit` | Some commit has two parents |
+| `merging` | A merge stopped on conflicts and is not finished or aborted yet |
+| `conflicts` | Some files still have unresolved conflicts |
+| `file report.qmd` | The file exists in the working directory |
+| `file report.qmd contains "Q3"` | …and contains that text. A `/regex/` works too |
+| `ran /git\s+status/` | The reader ran a matching command. Plain text matches as a substring |
+| `remote` | A remote has been added with `git remote add origin` |
+| `pushed` | Every commit on the current branch is on the remote |
+
+Combine conditions with `and`, `or`, `not` and parentheses. `and` binds
+more tightly than `or`.
+
+```yaml
+when: on main and merged report into main
+when: not branch forecast and ran /git\s+branch\s+-[dD]/
+when: (staged or commits >= 1) and file README.md
+```
+
+**Prefer state over `ran`.** `commits >= 1` is true however the reader
+made the commit; `ran "git commit"` misses `git commit -am …` and every
+other spelling. Use `ran` when typing a particular command *is* the
+lesson, as with `git status`.
+
+## A longer exercise
+
+Conditions can follow a whole workflow. This one starts from two
+branches that have diverged, asks for a real merge commit, and then for
+the branch to be deleted.
+
+```git-sandbox
+id: merge-flow
+title: Merge a diverged branch
+prompt: "~/sales-analysis $"
+intro: |
+  A colleague worked on the {y}forecast{/} branch while main moved on.
+done-note: Two lines of history, one merge commit.
+seed: |
+  git init
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git checkout -b forecast
+  echo "arima(sales)" > forecast.R
+  git add .
+  git commit -m "Add a first forecast model"
+  git checkout main
+tasks:
+  - text: Commit a change on `main` so the two branches diverge
+    when: commits on main >= 2 and not merged main into forecast
+  - text: Merge `forecast` into `main`
+    when: on main and merged forecast into main
+  - text: Check that the history now has a merge commit
+    when: merge commit
+  - text: 'Tidy up: delete the merged branch with `git branch -d forecast`'
+    when: not branch forecast and ran /git\s+branch\s+-[dD]/
+```
+
+## The `js:` escape hatch
+
+For anything the language cannot say, write `js:` instead of `when:`: a
+JavaScript expression that receives a context object `c`.
+
+```yaml
+tasks:
+  - text: Write a commit message longer than ten characters
+    js: c.graph.commits.some(x => x.message.length > 10)
+```
+
+| Field | Contents |
+|---|---|
+| `c.isRepo` | Boolean |
+| `c.graph.commits` | `[{ oid, short, message, parents, refs, lane, timestamp, author }]`, children first |
+| `c.graph.branches` | `[{ name, oid, isHead }]` |
+| `c.graph.head` | Current branch name |
+| `c.status` | `{ staged, modified, untracked, deleted, stagedDeleted, ignored }` |
+| `c.files` | File names in the working directory |
+| `c.history` | Every command typed, in order |
+| `c.remote` | `null`, or `{ url, branch, tracked, ahead, behind, graph }` once a remote exists |
+| `c.sb` | The sandbox itself, for `await c.sb.readFile('notes.txt')` |
+
+`js:` is evaluated with `new Function`, so it needs `'unsafe-eval'` in a
+Content Security Policy. `when:` does not.
+
+## When a condition is wrong
+
+A condition that cannot be read does not fail silently: the task shows
+the problem in place, naming what was expected, and Quarto prints a
+warning while rendering. You should never need the browser console to find
+out why a task does not tick.

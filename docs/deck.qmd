@@ -23,7 +23,8 @@ chevron at the end of their tabs folds them away.
 
 Source code and issues:
 [github.com/jansim/quarto-git-sandbox](https://github.com/jansim/quarto-git-sandbox).
-The [author's guide](example.html) explains every option.
+The [documentation](index.html) explains every option, and
+[its reveal.js page](slides.html) walks through this deck.
 
 ## Make a first commit
 

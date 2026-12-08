@@ -1,0 +1,110 @@
+---
+title: "Setting the scene"
+description: "Start the reader in the middle of a story with `seed`, `intro`, `hints` and `prompt`."
+---
+
+A box starts as an empty folder. Most lessons want more than that: a
+project with some history, a branch a colleague left behind, a merge about
+to go wrong. The options on this page set that up. None of the boxes here
+have tasks; they are places to try things.
+
+## `seed`
+
+`seed` lists commands to run before the reader arrives, one per line. They
+are the same commands the reader can type. The box below starts with a
+`forecast` branch that has moved on from `main`.
+
+```git-sandbox
+id: diverged
+title: Two branches, one project
+prompt: "~/sales-analysis $"
+tree-view: toggle
+intro: |
+  Someone worked on {y}forecast{/} while {y}main{/} stood still.
+  Try {y}git log --oneline forecast{/}, then merge it.
+hints: [git branch, git log --oneline forecast, git merge forecast]
+seed: |
+  git init
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git checkout -b forecast
+  echo "arima(sales)" > forecast.R
+  git add .
+  git commit -m "Add a first forecast model"
+  echo "tune the model" >> forecast.R
+  git add .
+  git commit -m "Tune the forecast parameters"
+  git checkout main
+```
+
+- If a seed command fails, the box shows an error instead, so a reader
+  never starts from a half-built repository.
+- **Reset** runs the seed again from scratch.
+- Seeds commit with `-m`. A `git commit` without one would open vim,
+  and a seed that does that is reported as an error.
+
+### Merge conflicts
+
+A seed can build two branches that change the same line. Merging them
+stops with conflict markers in the file and `(main|MERGING)` in the
+prompt, as in real git. The reader edits the file in the **Editor** tab,
+runs `git add`, then `git commit`; `git merge --abort` gives up.
+
+```git-sandbox
+id: conflict
+title: Two edits to one line
+prompt: "~/sales-analysis $"
+intro: |
+  You and a colleague both retitled {y}README.md{/}.
+  Merge their {y}title{/} branch and see what git does.
+hints: [git merge title, cat README.md, git status]
+seed: |
+  git init
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git checkout -b title
+  echo "# Sales analysis 2026" > README.md
+  git add .
+  git commit -m "Retitle for the new year"
+  git checkout main
+  echo "# Quarterly sales analysis" > README.md
+  git add .
+  git commit -m "Say which sales"
+```
+
+### Seed-only commands
+
+Two commands exist for authors and are not part of git:
+
+- `rewind <n>` moves the current branch back `n` commits. After a `git push` it leaves the remote ahead of the
+  local copy, as if a colleague had pushed; see [Remotes](remotes.qmd).
+- `device 2` and `device 1` switch which computer the following lines run
+  on, when the box has [two computers](remotes.qmd#two-computers-one-remote).
+
+## `intro`
+
+`intro` is printed in the terminal when the box loads. It is terminal
+text, not Markdown, so colour comes from tags: `{y}` yellow, `{g}` green,
+`{r}` red, `{b}` blue, `{w}` bold, and `{/}` to end any of them.
+
+```git-sandbox
+id: colours
+title: Terminal colours
+editor: false
+panels: false
+intro: |
+  {y}yellow{/} for commands to type, {g}green{/} for good news,
+  {r}red{/} for warnings, {b}blue{/} for names, and {w}bold{/} for anything else.
+```
+
+## `hints` and `prompt`
+
+`hints` are buttons above the terminal. A click puts the command in the
+prompt without running it, so the reader still presses Enter. They suit
+early lessons, where knowing what to type is not the point.
+
+`prompt` sets the text before the cursor, and with it the project folder's
+name: `~/sales-analysis $` makes the folder `sales-analysis`, which is what
+`pwd` and `git init` print. The current branch is added after it.

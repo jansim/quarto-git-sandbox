@@ -16,6 +16,9 @@ filters:
   - git-sandbox
 ---
 
+<!-- The end-to-end fixture for tests/test-rendered.js, which drives every
+     box below in order. The published documentation lives in docs/. -->
+
 A ` ```git-sandbox ` block becomes a Git repository that runs in the
 reader's browser. Learners type real `git` commands, and a checklist you
 write in YAML ticks itself off as they go. Nothing is installed or
@@ -41,8 +44,6 @@ filters:
 ```
 
 ## The parts of a box
-
-![](images/sandbox-tour.png)
 
 - **Terminal.** The prompt shows the folder and the current branch. `help`
   lists the supported commands, and the up arrow recalls earlier ones.

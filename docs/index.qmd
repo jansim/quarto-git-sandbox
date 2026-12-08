@@ -1,0 +1,162 @@
+---
+title: "Interactive Git exercises for Quarto"
+subtitle: "A real Git repository, running in the reader's browser"
+toc-depth: 3
+---
+
+The **git-sandbox** extension turns a ` ```git-sandbox ` code block into a
+Git repository that runs in the page. Readers type real `git` commands in
+a terminal and watch the working directory, the staging area, the diff and
+the commit graph update after each one. Nothing is installed or uploaded,
+and a reload starts over.
+
+Every box on this site is followed by the block that made it, ready to copy.
+
+## Install
+
+```bash
+quarto add jansim/quarto-git-sandbox
+```
+
+Then list the filter in your document's front matter:
+
+```yaml
+---
+title: "Version control with Git"
+format: html
+filters:
+  - git-sandbox
+---
+```
+
+Requires Quarto 1.4 or later and an HTML format (`html` or `revealjs`). In
+PDF, Word and Markdown output each box becomes a short note listing its
+tasks.
+
+## Two examples
+
+### A repository to explore
+
+The smallest useful box is a repository with some history and nothing to
+tick off. `seed` builds the history before the reader arrives, and `hints`
+puts a few commands one click away. Try them, then look at the panels
+below the terminal: **File Status**, **Changes** and **History** redraw
+after every command.
+
+```git-sandbox
+id: explore
+title: Look around a repository
+prompt: "~/demo-project $"
+intro: |
+  This repository already has two commits.
+  Type {y}help{/} to see every supported command.
+hints: [git status, git log --oneline, 'echo "More notes" >> README.md', git diff]
+seed: |
+  git init
+  echo "# Demo project" > README.md
+  git add .
+  git commit -m "Add the README"
+  echo "library(tidyverse)" > analysis.R
+  git add .
+  git commit -m "Start the analysis"
+```
+
+### An exercise with tasks
+
+Add `tasks` and the box becomes an exercise: a checklist whose items tick
+themselves once their `when:` condition holds. This one starts in an empty
+folder, because it has no `seed`.
+
+```git-sandbox
+id: first-commit
+title: Your first commit
+prompt: "~/scratch $"
+intro: |
+  An empty folder. Nothing is tracked yet.
+done-note: Edit, stage, commit. That loop is most of Git.
+tasks:
+  - text: Turn the folder into a repository with `git init`
+    when: repo
+  - text: Create a file and stage it
+    when: staged
+  - text: Commit it
+    when: commits >= 1
+```
+
+[Tasks and conditions](tasks.qmd) lists everything `when:` can check.
+
+## Options
+
+Every option is optional. A block with no options at all is an empty
+folder with a terminal.
+
+| Option | What it does |
+|---|---|
+| `id` | HTML id of the box. Defaults to `git-sandbox-1`, `-2`, … Needed for `share`, and handy for links. |
+| `title` | Shown in the box's header. Markdown allowed. Leave it out for a header with only the tabs and buttons. |
+| `prompt` | The shell prompt, and the project folder's name. The current branch is added automatically. Default `~/project $`. |
+| `intro` | Lines printed in the terminal when the box loads. Terminal text, not Markdown: see [colours](scene.qmd#intro). |
+| `hints` | Buttons that put a command in the prompt, e.g. `[git status, git add .]`. |
+| `seed` | Commands run before the reader arrives, to build a starting history. See [Setting the scene](scene.qmd). |
+| `tasks` | The checklist. Each task has a `text:` and a `when:` (or `js:`) condition. See [Tasks](tasks.qmd). |
+| `done-note` | Shown once every task is complete. Markdown allowed. |
+| `tree-view` | The commit tree beside the box: `toggle` (default, a header button opens it), `true`, `false`, or `remote` for a card that also draws the remote. See [Layout](layout.qmd#the-commit-tree). |
+| `editor` | `false` removes the Editor tab. Default `true`. |
+| `panels` | The views below the terminal: `toggle` (default, can be folded away), `true` or `false`. |
+| `panel-tabs` | Which views to offer, in order: any of `files`, `changes`, `history`, `remote`. All four by default. |
+| `share` | The `id` of another box on the page whose repository this box shows. See [Layout](layout.qmd#two-boxes-one-repository). |
+| `devices` | Two computers sharing one remote: `true`, or their names. See [Remotes](remotes.qmd#two-computers-one-remote). |
+| `script` | Commands to play back one at a time, for live demos and slides. See [reveal.js](slides.qmd). |
+
+Two things to watch when quoting in YAML:
+
+- In a `[...]` list, wrap any entry that contains a double quote in single
+  quotes: `'git commit -m "First commit"'`.
+- `intro` is printed as it is, so backticks and `**bold**` show literally.
+
+Mistakes are shown where they happen: a box with an unknown option renders
+as an error message naming it, and a condition that cannot be read shows its
+problem next to the task.
+
+## Explore the features
+
+::: {.feature-grid}
+
+::: {}
+[Setting the scene](scene.qmd)
+
+Seeds that start a reader mid-story: diverged branches, merge conflicts.
+:::
+
+::: {}
+[Tasks and conditions](tasks.qmd)
+
+The `when:` language, done notes and the `js:` escape hatch.
+:::
+
+::: {}
+[Remotes](remotes.qmd)
+
+Push, fetch, pull and clone against a remote inside the page, or two
+computers sharing one.
+:::
+
+::: {}
+[Layout](layout.qmd)
+
+The commit tree, terminal-only boxes, and several boxes on one repository.
+:::
+
+::: {}
+[reveal.js slides](slides.qmd)
+
+Boxes on slides, and commands that type themselves as you step through.
+:::
+
+::: {}
+[Reference](reference.qmd)
+
+Supported commands, the editor, undo, and using a box without Quarto.
+:::
+
+:::
