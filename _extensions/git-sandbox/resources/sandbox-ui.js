@@ -2721,11 +2721,31 @@
         d.classList.toggle('is-active', k === i);
         if (k === i) d.removeAttribute('inert'); else d.setAttribute('inert', '');
       });
-      sections.forEach(function (s, k) { s.classList.toggle('is-active', multi && k === i); });
+      sections.forEach(function (s, k) {
+        s.classList.toggle('is-active', multi && k === i);
+        // the other computer's tree is a way over to it
+        var away = multi && k !== i;
+        s.classList.toggle('is-switch', away);
+        if (away) {
+          s.setAttribute('role', 'button');
+          s.setAttribute('tabindex', '0');
+          s.setAttribute('aria-label', 'Switch to ' + names[k]);
+          s.title = 'Switch to ' + names[k];
+        } else {
+          ['role', 'tabindex', 'aria-label', 'title'].forEach(function (a) { s.removeAttribute(a); });
+        }
+      });
       if (focus) devices[i].querySelector('.gs-device-switch').focus({ preventScroll: true });
     }
     host.querySelectorAll('.gs-device-switch').forEach(function (b) {
       b.addEventListener('click', function () { show(+b.getAttribute('data-to'), true); });
+    });
+    if (multi) sections.forEach(function (s, k) {
+      s.addEventListener('click', function () { if (s.classList.contains('is-switch')) show(k); });
+      s.addEventListener('keydown', function (e) {
+        if (!s.classList.contains('is-switch') || e.target !== s) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(k, true); }
+      });
     });
     show(0);
 

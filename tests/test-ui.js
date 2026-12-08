@@ -780,6 +780,16 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     bw.querySelector('.gs-device-1 .gs-device-switch').click();
     check('the switch brings the other one on', bw.classList.contains('gs-show-2') &&
       bw.querySelector('.gs-device-1').hasAttribute('inert') && bw.querySelector('.gs-wt-device-2.is-active'));
+    check('the other computer\'s tree is a switch, its own is not',
+      bw.querySelector('.gs-wt-device-1').getAttribute('role') === 'button' &&
+      !bw.querySelector('.gs-wt-device-2').hasAttribute('role'));
+    bw.querySelector('.gs-wt-device-1').click();
+    check('clicking the other tree brings its computer on', !bw.classList.contains('gs-show-2') &&
+      bw.querySelector('.gs-device-2').hasAttribute('inert') && bw.querySelector('.gs-wt-device-1.is-active'));
+    bw.querySelector('.gs-wt-device-1').click();
+    check('clicking the tree on screen changes nothing', !bw.classList.contains('gs-show-2'));
+    bw.querySelector('.gs-wt-device-2').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    check('and Enter on it does the same', bw.classList.contains('gs-show-2'));
 
     await D1.run('git pull');
     await sleep(30);
