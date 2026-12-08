@@ -45,8 +45,8 @@ cp -r _extensions tests/fixtures/guide.qmd "$work"/
 step "test-rendered (end to end, real output)"
 node tests/test-rendered.js "$work/guide.html" 2>/dev/null | tail -12 || fail=1
 
-step "rendering the documentation site (docs/)"
-quarto render docs --quiet || fail=1
+step "rendering the documentation (docs/)"
+./docs/build.sh --quiet || fail=1
 
 step "test-revealjs (boxes on slides)"
 node tests/test-revealjs.js docs/_site/deck.html 2>/dev/null | tail -8 || fail=1

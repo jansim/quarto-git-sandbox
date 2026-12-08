@@ -23,43 +23,83 @@ Requires Quarto 1.4+ and `html` or `revealjs` output.
 
 ## Examples
 
-### A repository to explore
+Both examples have hints: click one to put it in the prompt, then press
+Enter.
 
-`seed` builds history before the reader arrives; `hints` are clickable
-commands.
+### Resolve a merge conflict
+
+Two branches changed the same line. `tree-view: true` draws the history
+beside the box, and the tasks walk through the conflict.
 
 ```git-sandbox
-id: explore
-title: Look around a repository
-prompt: "~/demo-project $"
-hints: [git status, git log --oneline, 'echo "More notes" >> README.md', git diff]
+id: conflict-tour
+title: Resolve a merge conflict
+prompt: "~/sales-analysis $"
+tree-view: true
+intro: |
+  You and a colleague both retitled {y}README.md{/}. Merge their branch.
+hints: [git log --oneline --all, git merge title, cat README.md, 'echo "# Quarterly sales analysis 2026" > README.md', git add README.md, 'git commit -m "Merge the new title"']
+done-note: Conflict resolved, and the tree shows the merge commit joining both branches.
 seed: |
   git init
-  echo "# Demo project" > README.md
+  echo "# Sales analysis" > README.md
   git add .
-  git commit -m "Add the README"
-  echo "library(tidyverse)" > analysis.R
-  git add .
-  git commit -m "Start the analysis"
+  git commit -m "Add the project README"
+  git checkout -b title
+  echo "# Sales analysis 2026" > README.md
+  git commit -am "Retitle for the new year"
+  git checkout main
+  echo "# Quarterly sales analysis" > README.md
+  git commit -am "Say which sales"
+tasks:
+  - text: Merge `title` into `main` and read the `CONFLICT` message
+    when: conflicts
+  - text: Fix `README.md` (here or in the Editor tab) and stage it
+    when: merging and not conflicts and not file README.md contains "<<<<<<<"
+  - text: Finish the merge with `git commit`
+    when: merged title into main and merge commit
 ```
 
-### An exercise with tasks
+### Two computers, one remote
 
-`tasks` adds a checklist that ticks itself when each `when:` condition
-holds.
+`devices` puts two laptops on one remote; the button above the laptop
+switches between them. `tree-view: remote` draws all three histories.
+Gitta pushed first, so your push is rejected until you pull.
 
 ```git-sandbox
-id: first-commit
-title: Your first commit
-prompt: "~/scratch $"
-done-note: Edit, stage, commit. That loop is most of Git.
+id: push-tour
+title: A rejected push
+prompt: "~/sales-analysis $"
+devices: [Your computer, Gitta's computer]
+tree-view: remote
+intro: |
+  You committed a chart. Gitta pushed a forecast in the meantime.
+hints: [git status, git push, git pull, git log --oneline]
+done-note: Rejected, pulled, pushed. All three trees agree again.
+seed: |
+  git init
+  git remote add origin https://github.com/acme/sales-analysis
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git push -u origin main
+  device 2
+  git clone https://github.com/acme/sales-analysis
+  echo "arima(sales)" > forecast.R
+  git add .
+  git commit -m "Add a forecast"
+  git push
+  device 1
+  echo "plot(sales)" > chart.R
+  git add .
+  git commit -m "Add a chart"
 tasks:
-  - text: Turn the folder into a repository
-    when: repo
-  - text: Stage a file
-    when: staged
-  - text: Commit it
-    when: commits >= 1
+  - text: Try `git push` and read why it is rejected
+    when: ran /^\s*git\s+push/
+  - text: Bring in Gitta's commit with `git pull`
+    when: merged origin/main into main
+  - text: Push the result
+    when: merge commit and pushed
 ```
 
 ## Options
