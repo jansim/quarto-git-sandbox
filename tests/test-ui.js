@@ -797,6 +797,14 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     const colX = { work: 0, stage: 200, repo: 400 };
     proto.getBoundingClientRect = function () {
       if (this.classList.contains('gs-stages')) return { left: 0, top: 0, width: 600, height: 200 };
+      // the History column's graph: 54px slots from x = 400, newest first
+      const slot = this.classList.contains('gs-mini-c') ? this
+        : this.classList.contains('gs-mini-dot') ? this.parentNode : null;
+      if (slot) {
+        const i = Array.prototype.indexOf.call(slot.parentNode.children, slot);
+        return slot === this ? { left: 400 + 54 * i, top: 30, width: 54, height: 34 }
+          : { left: 400 + 54 * i + 19, top: 30, width: 16, height: 16 };
+      }
       const col = this.getAttribute('data-col');
       if (col) {
         const i = Array.prototype.indexOf.call(this.parentNode.children, this);
@@ -828,12 +836,36 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     const formed = frames.find(f => f.borderRadius === '50%');
     check('git commit morphs the staged chips into a commit node',
       !!shape && frames[0].borderRadius === '4px' && centre(frames[0]) === 260 &&
-      !!formed && formed.width === formed.height && /2\.5px #447099/.test(formed.boxShadow),
+      !!formed && formed.width === '16px' && formed.height === '16px' && /2px #447099/.test(formed.boxShadow),
       JSON.stringify(frames));
     check('which starts out as a copy of the staged chips', !!shape && /a\.txt/.test(shape.el.textContent));
     check('the copies are not counted as chips', !!shape && !shape.el.querySelector('[data-file]'));
-    check('and moves into the repository', !!shape && centre(frames.at(-1)) === 460 && frames.at(-1).opacity === 0,
-      JSON.stringify(frames));
+    check('and lands on the new commit in the History graph', !!shape && centre(frames.at(-1)) === 427 &&
+      frames.at(-1).opacity === 0, JSON.stringify(frames));
+    const firstOid = (await a.sandbox.graphModel()).headOid;
+    const shown = c => c.el.getAttribute && c.el.getAttribute('data-oid') === firstOid;
+    const appear = calls.find(shown);
+    check('the new commit appears as the node lands',
+      !!appear && appear.frames[0].opacity === 0 && appear.frames[1].opacity === 0 && appear.frames[1].offset > 0.5,
+      JSON.stringify(appear && appear.frames));
+    check('History column is titled History', box.querySelector('.gs-col-repo .gs-col-h').textContent === 'History');
+    check('History column shows the hash', box.querySelector('.gs-mini-sha').textContent === firstOid.slice(0, 7));
+    check('History column keeps the count and branch', /1 commit\s*main/.test(box.querySelector('.gs-chip-repo').textContent),
+      box.querySelector('.gs-chip-repo').textContent);
+    calls.length = 0;
+    await a.run('echo b > b.txt');
+    await a.run('git add b.txt');
+    calls.length = 0;
+    await a.run('git commit -m two');
+    const minis = box.querySelectorAll('.gs-mini-c');
+    check('the second commit goes in on the left, the first one after it',
+      minis.length === 2 && minis[1].getAttribute('data-oid') === firstOid);
+    const slide = calls.find(shown);
+    check('the older commit slides one place right to make room',
+      !!slide && slide.frames[0].transform === 'translate(-54px, 0px)' && slide.opts.delay > 0,
+      JSON.stringify(slide && slide.frames));
+    check('and is joined to the new one by a line', !!minis[0].querySelector('.gs-mini-edge') &&
+      !minis[1].querySelector('.gs-mini-edge'));
     calls.length = 0;
     await a.run('reset');
     check('no animation after a reset', calls.length === 0, calls.length);
