@@ -475,7 +475,61 @@
       '<div class="gs-arrow"><span>git add</span><i class="gs-arrow-g">→</i></div>' +
       col('Staging area', 'what goes in next commit', staged, 'stage') +
       '<div class="gs-arrow"><span>git commit</span><i class="gs-arrow-g">→</i></div>' +
-      col('Repository', 'permanent history', repoItems, 'repo');
+      '<div class="gs-col gs-col-repo">' +
+        '<div class="gs-col-h">History</div>' +
+        miniHistory(graph) +
+        (repoItems.length
+          ? '<div class="gs-chips">' + repoItems.map(function (it) {
+              return '<span class="gs-chip gs-chip-repo" data-col="repo" data-file="' + esc(it.f) + '">' + esc(it.f) +
+                     '<span class="gs-chip-k">' + esc(it.k) + '</span></span>';
+            }).join('') + '</div>'
+          : '') +
+      '</div>';
+  }
+
+  // The History column's graph: the commits HEAD's history runs through,
+  // newest on the left, each drawn like a commit in the tree (a pale circle
+  // outlined in its lane colour, the short hash beneath), joined by a line
+  // to its parent. The line runs on past the last one shown while older
+  // history remains, and the row fades out to the right, so a long history
+  // reads as continuing rather than cut off. A new commit lands in the
+  // leftmost slot and pushes the rest along (see animateStages).
+  var MINI_MAX = 8;
+  function miniHistory(graph) {
+    var byOid = {};
+    graph.commits.forEach(function (c) { byOid[c.oid] = c; });
+    var chain = [], oid = graph.headOid;
+    while (oid && byOid[oid] && chain.length < MINI_MAX) {
+      chain.push(byOid[oid]);
+      oid = byOid[oid].parents[0];
+    }
+    if (!chain.length) {
+      return '<div class="gs-mini gs-mini-empty"><span class="gs-chip gs-chip-empty">no commits yet</span></div>';
+    }
+    return '<div class="gs-mini" aria-label="Recent commits, newest first"><div class="gs-mini-track">' +
+      chain.map(function (c) {
+        var color = laneColor(c.lane);
+        var merge = c.parents.length > 1;
+        // the line to the parent, if the parent exists (a root has none)
+        var edge = c.parents.length && byOid[c.parents[0]]
+          ? '<i class="gs-mini-edge" style="background:' + color + '"></i>' : '';
+        return '<span class="gs-mini-c" data-oid="' + esc(c.oid) + '" title="' + esc(c.short + ': ' + c.message) + '">' +
+          edge +
+          '<i class="gs-mini-dot" style="border-color:' + color + ';background:' + (merge ? '#FFFFFF' : tint(color, 0.8)) + '"></i>' +
+          '<code class="gs-mini-sha">' + esc(c.short) + '</code></span>';
+      }).join('') +
+      '</div></div>';
+  }
+
+  // Where each commit of the History column's graph sits, by oid.
+  function miniRects(node) {
+    var out = {};
+    node.querySelectorAll('.gs-mini-c[data-oid]').forEach(function (c) {
+      var r = chipBox(node, c);
+      r.el = c;
+      out[c.getAttribute('data-oid')] = r;
+    });
+    return out;
   }
 
   // Where each file chip sits, keyed by column and file ("stage:a.txt"): a
@@ -527,24 +581,40 @@
     return Math.min(4, Math.max(0.5, Math.round(z * 100) / 100));
   }
 
+  // What animateStages compares against: every file chip and every commit
+  // in the History column's graph, where they sat before a re-render.
+  function stageRects(node) {
+    return { chips: chipRects(node), mini: miniRects(node) };
+  }
+
   // Show files travelling between the columns after a re-render, so
   // `git add` visibly carries a file from the working directory to the
   // staging area and `git commit` turns the staged files into a commit in
-  // the repository. `before` is chipRects() from just before the render.
+  // the history. `before` is stageRects() from just before the render.
   // Chips that changed column glide across one after another (FLIP), chips
   // that only shifted within a column settle into place, and new ones fade
   // in once the travellers have left. On a commit (`commitColor` is the new
   // commit's lane colour) the staged chips morph together into one commit
   // node, drawn like the nodes in the graph, which then glides into the
-  // repository. A no-op where the Web Animations API is missing, the panel
-  // is hidden, or the reader asked for reduced motion.
+  // History column's leftmost slot while the commits already there slide
+  // one place to the right to make room for it. A no-op where the Web
+  // Animations API is missing, the panel is hidden, or the reader asked for
+  // reduced motion.
   function animateStages(node, before, commitColor) {
     if (!before || typeof node.animate !== 'function') return;
     if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!node.getBoundingClientRect().width || !Object.keys(before).length) return;
+    if (!node.getBoundingClientRect().width) return;
+    var chipsBefore = before.chips || {}, miniBefore = before.mini || {};
+    if (!Object.keys(chipsBefore).length && !Object.keys(miniBefore).length) return;
     var now = chipRects(node);
+    var miniNow = miniRects(node);
     var repo = node.querySelector('.gs-chip-repo');
-    var repoBox = repo ? chipBox(node, repo) : null;
+    // the new commit is the newest one shown, and one that was not there
+    var newest = node.querySelector('.gs-mini-c');
+    var newOid = newest && !miniBefore[newest.getAttribute('data-oid')] ? newest.getAttribute('data-oid') : null;
+    var dot = commitColor && newOid ? newest.querySelector('.gs-mini-dot') : null;
+    var target = dot ? chipBox(node, dot) : null;
+    if (target && !target.w) target = null;
     var STAGGER = 40, MAX_STAGGER = 200;
     var claimed = {}, travellers = 0, committing = [];
 
@@ -566,28 +636,32 @@
         { duration: 380, delay: 120, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' });
     }
 
-    Object.keys(before).forEach(function (key) {
-      var old = before[key];
+    Object.keys(chipsBefore).forEach(function (key) {
+      var old = chipsBefore[key];
       var colName = key.slice(0, key.indexOf(':'));
       var file = key.slice(key.indexOf(':') + 1);
+      if (colName === 'repo') return;
       if (now[key]) { settle(now[key].el, old, now[key]); claimed[key] = true; return; }
-      if (colName === 'stage' && commitColor && repoBox) { committing.push(old); return; }
       // across to the other column: `git add` (work -> stage) or back
       var other = (colName === 'work' ? 'stage' : 'work') + ':' + file;
-      if (now[other] && !before[other]) { glide(now[other].el, old, now[other]); claimed[other] = true; }
+      if (now[other] && !chipsBefore[other]) { glide(now[other].el, old, now[other]); claimed[other] = true; return; }
+      // gone into the new commit: staged files, or tracked edits that
+      // `git commit -a` took straight from the working directory
+      if (target) committing.push(old);
     });
 
-    var landed = committing.length ? commitIntoRepo(node, committing, repo, repoBox, commitColor) : 0;
+    var landed = committing.length ? commitIntoRepo(node, committing, target, commitColor) : 0;
+    animateMini(miniBefore, miniNow, newOid, landed);
 
     // newcomers wait until the travellers are under way
     var lastStart = stagger(Math.max(travellers - 1, 0));
     Object.keys(now).forEach(function (key) {
       // the repository chip is relabelled ("3 commits"), not new
-      if (claimed[key] || before[key] || key.indexOf('repo:') === 0) return;
+      if (claimed[key] || chipsBefore[key] || key.indexOf('repo:') === 0) return;
       now[key].el.animate([{ opacity: 0 }, { opacity: 1 }],
         { duration: 360, delay: (committing.length ? 300 : 120) + lastStart, easing: 'ease-out', fill: 'backwards' });
     });
-    if (landed) {
+    if (landed && repo) {
       // the new count fades in as the commit lands
       var ink = (root.getComputedStyle && root.getComputedStyle(repo).color) || '#22384C';
       repo.animate([{ color: 'rgba(0,0,0,0)' }, { color: 'rgba(0,0,0,0)', offset: landed / (landed + 240) }, { color: ink }],
@@ -595,12 +669,39 @@
     }
   }
 
+  // The History column's graph after a re-render: commits that were shown
+  // before slide from where they were (FLIP), commits that are new fade in.
+  // When a commit node is on its way in (`landed` is when it arrives, in
+  // ms), the older commits move aside while it travels, and the new commit
+  // (`newOid`) appears, with its line to the history behind it, just as the
+  // node reaches its slot.
+  function animateMini(before, now, newOid, landed) {
+    Object.keys(now).forEach(function (oid) {
+      var it = now[oid], old = before[oid];
+      if (old) {
+        var dx = old.x - it.x, dy = old.y - it.y;
+        if (!dx && !dy) return;
+        it.el.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' }, { transform: 'none' }], landed
+          ? { duration: MOVE * 0.8, delay: Math.max(0, landed - MOVE * 0.85), easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'backwards' }
+          : { duration: 420, delay: 60, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' });
+      } else if (oid === newOid && landed) {
+        it.el.animate([{ opacity: 0 }, { opacity: 0, offset: landed / (landed + 200) }, { opacity: 1 }],
+          { duration: landed + 200, easing: 'ease-out' });
+      } else {
+        it.el.animate([{ opacity: 0 }, { opacity: 1 }],
+          { duration: 360, delay: 120, easing: 'ease-out', fill: 'backwards' });
+      }
+    });
+  }
+
   // The commit half of animateStages: the staged chips (`olds`, chipRects()
   // entries from before the render) become one shape that morphs into a
-  // commit node, a circle drawn like the graph's, and glides into the
-  // repository chip. Returns when, in ms, the node lands.
-  var NODE = 16, MORPH = 480, MOVE = 520;
-  function commitIntoRepo(node, olds, repo, repoBox, color) {
+  // commit node, a circle drawn like the graph's, and glides into `to`, the
+  // new commit's circle in the History column. Returns when, in ms, the
+  // node lands.
+  var MORPH = 480, MOVE = 520;
+  function commitIntoRepo(node, olds, to, color) {
+    var NODE = to.w;
     // one box around all the staged chips, holding copies of them
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     olds.forEach(function (o) {
@@ -628,7 +729,7 @@
 
     var total = MORPH + MOVE, formed = MORPH / total, landed = (MORPH + MOVE * 0.85) / total;
     var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    var tx = repoBox.x + repoBox.w / 2, ty = repoBox.y + repoBox.h / 2;
+    var tx = to.x + to.w / 2, ty = to.y + to.h / 2;
     var ease = 'cubic-bezier(0.45, 0, 0.25, 1)';
     function frame(x, y, w, h, offset, look) {
       return {
@@ -637,14 +738,14 @@
         opacity: look.op, offset: offset, easing: ease
       };
     }
-    var commit = { r: '50%', bg: tint(color, 0.8), ring: 2.5, op: 1 };
+    var commit = { r: '50%', bg: tint(color, 0.8), ring: 2, op: 1 };
     shape.animate([
       frame(cx, cy, x1 - x0, y1 - y0, 0, { r: '4px', bg: 'rgba(0,0,0,0)', ring: 0, op: 1 }),
       // the chips have merged into one block
       frame(cx, cy, (x1 - x0) * 0.8, (y1 - y0) * 0.8, formed * 0.35, { r: '6px', bg: green, ring: 0, op: 1 }),
       frame(cx, cy, NODE, NODE, formed, commit),
       frame(tx, ty, NODE, NODE, landed, commit),
-      frame(tx, ty, NODE, NODE, 1, { r: '50%', bg: tint(color, 0.8), ring: 2.5, op: 0 })
+      frame(tx, ty, NODE, NODE, 1, { r: '50%', bg: tint(color, 0.8), ring: 2, op: 0 })
     ], { duration: total, fill: 'forwards' }).onfinish = function () {
       if (shape.parentNode) shape.parentNode.removeChild(shape);
     };
@@ -1648,7 +1749,7 @@
         : { staged: [], modified: [], untracked: [], deleted: [], stagedDeleted: [], conflicted: [], merging: false, ignored: [] };
       var files = await sb.listFiles();
       var diff = await sb.diffModel();
-      var chipsBefore = chipRects(stagesNode);
+      var chipsBefore = stageRects(stagesNode);
       renderStages(stagesNode, status, graph, files, isRepo);
       // a reset (or the first drawing) appears at once, like the tree
       if (!stagesInstant) {
