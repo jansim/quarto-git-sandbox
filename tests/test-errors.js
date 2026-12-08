@@ -73,7 +73,7 @@ function render(fixture) {
       .map(s => s.match(/id="([^"]+)"/)[1]);
     check('duplicate ids both render', ids.length === 2, JSON.stringify(ids));
     check('duplicate ids are made unique', new Set(ids).size === ids.length, JSON.stringify(ids));
-    check('first duplicate keeps the authored id', ids[0] === 'duplicated', JSON.stringify(ids));
+    check('first duplicate keeps the authored id', ids[0] === 'gs-duplicated', JSON.stringify(ids));
 
     // a broken block must not take the assets or the good blocks with it
     check('assets still injected alongside broken blocks',
@@ -117,7 +117,7 @@ function render(fixture) {
     for (let i = 0; i < 150 && !win.document.querySelector('.gs-task'); i++) await sleep(80);
     await sleep(200);
 
-    const host = win.document.querySelector('#broken-conditions');
+    const host = win.document.querySelector('#gs-broken-conditions');
     check('exercise still mounted', !!host && !!host.querySelector('.gs-input'),
       host ? host.innerHTML.slice(0, 200) : 'no host');
     if (!host || !host.querySelector('.gs-tasks')) {
@@ -145,10 +145,10 @@ function render(fixture) {
   {
     const { html } = render('share-layout.qmd');
     const config = (id) => {
-      const m = html.match(new RegExp('push\\(\\["#' + id + '",(\\{.*?\\})\\]\\);</script>'));
+      const m = html.match(new RegExp('push\\(\\["#gs-' + id + '",(\\{.*?\\})\\]\\);</script>'));
       return m ? JSON.parse(m[1]) : null;
     };
-    const cls = (id) => ((html.match(new RegExp('<div class="([^"]*)" id="' + id + '"')) || [])[1] || '');
+    const cls = (id) => ((html.match(new RegExp('<div class="([^"]*)" id="gs-' + id + '"')) || [])[1] || '');
     const early = config('early-view'), over = config('override-view'), chain = config('chained-view');
     check('share-layout renders without a config error', !/gs-config-error/.test(html));
     check('a view before its origin takes the origin\'s layout',
@@ -167,11 +167,22 @@ function render(fixture) {
       chain && chain.treeView === false && JSON.stringify(chain.panelTabs) === '["history"]' &&
       chain.prompt === '~/sales $', JSON.stringify(chain));
     check('and shares the repository of the exercise at the end of the chain',
-      chain && chain.share === 'origin', JSON.stringify(chain));
+      chain && chain.share === 'gs-origin', JSON.stringify(chain));
     check('a view of a box with tree-view: remote opens its tree beside it',
       config('carded-view') && config('carded-view').treeView === true &&
       /column-page-right/.test(cls('carded-view')), JSON.stringify(config('carded-view')));
     check('no placeholders are left behind', !/gs-pending/.test(html));
+  }
+
+  /* ----------- a box may have the same id as a heading ----------- */
+  {
+    // Pandoc gives the heading "Terminal only" and its section the id
+    // terminal-only; the box must not take it, or it mounts over the section
+    const { html, dir } = render('heading-id.qmd');
+    check('the heading keeps its id', /<section id="terminal-only"/.test(html));
+    check('the box gets a prefixed id', /<div class="git-sandbox" id="gs-terminal-only"/.test(html) &&
+      /__gsPending[^\n]*push\(\["#gs-terminal-only"/.test(html));
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 
   /* ------------------- non-HTML formats degrade sanely ------------------- */

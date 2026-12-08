@@ -1,0 +1,11 @@
+---
+title: "A box with a heading's id"
+filters:
+  - git-sandbox
+---
+
+## Terminal only
+
+```git-sandbox
+id: terminal-only
+```

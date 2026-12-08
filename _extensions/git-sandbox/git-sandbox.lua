@@ -369,6 +369,10 @@ end
 -- The HTML for one exercise: its container, and the call that queues it to
 -- be mounted once the scripts have loaded.
 local function render_html(id, config)
+  -- On the page the id gets a prefix, so it never equals the id Pandoc gives
+  -- a heading and its section (which the box would then mount over).
+  id = 'gs-' .. id
+  if config.share then config.share = 'gs-' .. config.share end
   local json = quarto.json.encode(config)
   -- The tree pane needs room beside the box, so let the exercise run on
   -- into the right margin, as Quarto's own wide figures do.
