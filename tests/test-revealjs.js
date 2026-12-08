@@ -1,13 +1,13 @@
 /* The reveal.js demo deck: boxes on slides, one repository shared by two
-   of them. Loads the RENDERED example-revealjs.html in jsdom and drives it.
-   Run: node tests/test-revealjs.js example-revealjs.html */
+   of them. Loads the RENDERED docs/deck.qmd in jsdom and drives it.
+   Run: node tests/test-revealjs.js docs/_site/deck.html */
 const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 const target = process.argv[2]
   ? path.resolve(process.cwd(), process.argv[2])
-  : path.resolve(__dirname, '..', 'example-revealjs.html');
+  : path.resolve(__dirname, '..', 'docs', '_site', 'deck.html');
 const html = fs.readFileSync(target, 'utf8');
 
 // Any script error counts (a box that confuses reveal.js shows up as one

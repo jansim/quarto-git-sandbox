@@ -43,3 +43,17 @@ id: chained-view
 share: override-view
 title: Chained
 ```
+
+A view of a box whose tree is in a card of its own opens its tree beside it.
+
+```git-sandbox
+id: carded
+title: Tree in a card
+tree-view: remote
+```
+
+```git-sandbox
+id: carded-view
+share: carded
+title: View of the carded box
+```

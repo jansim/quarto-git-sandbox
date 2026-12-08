@@ -9,7 +9,8 @@
    SVG text is left alone: the graphs lay their labels out at fixed sizes.
    ===================================================================== */
 
-.gs {
+/* the palette, also for the bars and tree card around two computers */
+.gs, .gs-world {
   --gs-blue:        #447099;
   --gs-blue-vibrant:#3276B5;
   --gs-blue-50:     #D0DBE5;
@@ -30,16 +31,22 @@
   --gs-t-red:    #F9A395;
   --gs-t-yellow: #EFDEB9;
   --gs-t-blue:   #A1B7CB;
+  --gs-t-bright: #FFFFFF;
+  /* the terminal's surface, and that of everything else */
+  --gs-term:     var(--gs-blue-600);
+  --gs-term-side:#172532;
+  --gs-surface:  #FFFFFF;
 
   --gs-font: "Open Sans", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --gs-mono: "Source Code Pro", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
+}
+.gs {
   font-family: var(--gs-font);
   display: block;
   margin: 32px 0;
   border: 1px solid var(--gs-blue-50);
   border-radius: 12px;
-  background: #FFFFFF;
+  background: var(--gs-surface);
   box-shadow: 0 2px 16px rgba(33, 61, 79, 0.08);
   overflow: hidden;
 }
@@ -88,22 +95,22 @@
 .gs-state { display: flex; gap: 6px; margin-right: auto; }
 .gs-head > :not(.gs-eyebrow) { flex-shrink: 0; }
 
-.gs-reset, .gs-undo {
+.gs-reset, .gs-undo, .gs-device-switch {
   font-family: var(--gs-mono);
   font-size: calc(12px * var(--gs-zoom, 1));
   font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--gs-blue);
-  background: #FFFFFF;
+  background: var(--gs-surface);
   border: 1px solid var(--gs-blue-100);
   border-radius: 4px;
   padding: 5px 12px;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.gs-reset:hover, .gs-undo:hover:not(:disabled) { background: var(--gs-blue); color: #FFFFFF; border-color: var(--gs-blue); }
-.gs-reset:focus-visible, .gs-undo:focus-visible { outline: 3px solid rgba(50, 118, 181, 0.45); outline-offset: 2px; }
+.gs-reset:hover, .gs-undo:hover:not(:disabled), .gs-device-switch:hover { background: var(--gs-blue); color: #FFFFFF; border-color: var(--gs-blue); }
+.gs-reset:focus-visible, .gs-undo:focus-visible, .gs-device-switch:focus-visible { outline: 3px solid rgba(50, 118, 181, 0.45); outline-offset: 2px; }
 /* nothing on the stack yet */
 .gs-undo:disabled { opacity: 0.45; cursor: default; }
 
@@ -113,7 +120,7 @@
   align-items: center;
   justify-content: center;
   color: var(--gs-blue);
-  background: #FFFFFF;
+  background: var(--gs-surface);
   border: 1px solid var(--gs-blue-100);
   border-radius: 4px;
   padding: 5px 7px;
@@ -134,7 +141,7 @@
 /* ------------------------------ terminal ----------------------------- */
 
 .gs-term-wrap {
-  background: var(--gs-blue-600);
+  background: var(--gs-term);
   display: flex;
   flex-direction: column;
   height: 340px;
@@ -173,9 +180,9 @@
 .gs-wtab:hover { background: var(--gs-blue-50); }
 .gs-wtab:focus-visible { outline: 3px solid rgba(50, 118, 181, 0.45); outline-offset: -3px; }
 .gs-wtab.is-active {
-  color: #FFFFFF;
-  background: var(--gs-blue-600);
-  border-right-color: var(--gs-blue-600);
+  color: var(--gs-t-bright);
+  background: var(--gs-term);
+  border-right-color: var(--gs-term);
   box-shadow: inset 0 3px 0 0 var(--gs-orange);
 }
 .gs-wtab.is-active:focus-visible { outline-color: rgba(238, 99, 49, 0.6); }
@@ -239,7 +246,7 @@
 .gs-out .tr { color: var(--gs-t-red); }
 .gs-out .ty { color: var(--gs-t-yellow); }
 .gs-out .tb { color: var(--gs-t-blue); }
-.gs-out .tw { color: #FFFFFF; font-weight: 700; }
+.gs-out .tw { color: var(--gs-t-bright); font-weight: 700; }
 
 .gs-input-row {
   display: flex;
@@ -263,7 +270,7 @@
   background: transparent;
   border: 0;
   outline: 0;
-  color: #FFFFFF;
+  color: var(--gs-t-bright);
   caret-color: var(--gs-orange);
   font-family: var(--gs-mono);
   font-size: calc(13.5px * var(--gs-zoom, 1));
@@ -315,7 +322,7 @@
   padding: 2px 6px;
   cursor: pointer;
 }
-.gs-script-count:hover, .gs-script.is-open .gs-script-count { color: #FFFFFF; border-color: var(--gs-t-dim); }
+.gs-script-count:hover, .gs-script.is-open .gs-script-count { color: var(--gs-t-bright); border-color: var(--gs-t-dim); }
 .gs-script-count:focus-visible, .gs-script-btn:focus-visible, .gs-script-item:focus-visible {
   outline: 3px solid rgba(238, 99, 49, 0.6);
   outline-offset: 1px;
@@ -356,7 +363,7 @@
 .gs-script-btn {
   font-family: var(--gs-mono);
   font-size: calc(12px * var(--gs-zoom, 1));
-  color: #FFFFFF;
+  color: var(--gs-t-bright);
   background: rgba(161, 183, 203, 0.16);
   border: 1px solid rgba(161, 183, 203, 0.34);
   border-radius: 999px;
@@ -401,7 +408,7 @@
 .gs-script-item.is-ran { color: var(--gs-t-dim); }
 .gs-script-item.is-ran .gs-script-mark { color: var(--gs-t-green); }
 .gs-script-item.is-skipped code { text-decoration: line-through; color: var(--gs-t-dim); }
-.gs-script-item.is-current { background: rgba(238, 99, 49, 0.18); color: #FFFFFF; }
+.gs-script-item.is-current { background: rgba(238, 99, 49, 0.18); color: var(--gs-t-bright); }
 .gs-script-item.is-current .gs-script-mark { color: var(--gs-t-yellow); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -472,7 +479,7 @@
 .gs-hint {
   font-family: var(--gs-mono);
   font-size: calc(12px * var(--gs-zoom, 1));
-  color: #FFFFFF;
+  color: var(--gs-t-bright);
   background: rgba(161, 183, 203, 0.16);
   border: 1px solid rgba(161, 183, 203, 0.34);
   border-radius: 999px;
@@ -494,7 +501,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: #172532;
+  background: var(--gs-term-side);
   border-right: 1px solid rgba(161, 183, 203, 0.18);
 }
 .gs-fb-head, .gs-ed-head {
@@ -535,14 +542,14 @@
   cursor: pointer;
 }
 .gs-fb-btn[hidden] { display: none; }
-.gs-fb-btn:hover:not(:disabled) { color: #FFFFFF; background: rgba(161, 183, 203, 0.16); }
+.gs-fb-btn:hover:not(:disabled) { color: var(--gs-t-bright); background: rgba(161, 183, 203, 0.16); }
 .gs-fb-btn:disabled { opacity: 0.35; cursor: default; }
 .gs-icon { display: block; width: 14px; height: 14px; }
 
 .gs-ed-btn {
   font-family: var(--gs-mono);
   font-size: calc(11px * var(--gs-zoom, 1));
-  color: #FFFFFF;
+  color: var(--gs-t-bright);
   background: rgba(161, 183, 203, 0.16);
   border: 1px solid rgba(161, 183, 203, 0.34);
   border-radius: 4px;
@@ -561,9 +568,9 @@
   width: 100%;
   font-family: var(--gs-mono);
   font-size: calc(12px * var(--gs-zoom, 1));
-  color: #FFFFFF;
+  color: var(--gs-t-bright);
   caret-color: var(--gs-orange);
-  background: var(--gs-blue-600);
+  background: var(--gs-term);
   border: 1px solid rgba(161, 183, 203, 0.34);
   border-radius: 4px;
   padding: 4px 6px;
@@ -617,7 +624,7 @@
 .gs-fb-row:hover { background: rgba(161, 183, 203, 0.10); }
 .gs-fb-row:focus-visible { outline: 2px solid rgba(238, 99, 49, 0.6); outline-offset: -2px; }
 .gs-fb-file.is-open {
-  color: #FFFFFF;
+  color: var(--gs-t-bright);
   background: rgba(68, 112, 153, 0.45);
   border-left-color: var(--gs-orange);
 }
@@ -635,7 +642,7 @@
   font-size: calc(10px * var(--gs-zoom, 1));
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--gs-blue-600);
+  color: var(--gs-term);
   background: var(--gs-t-dim);
   border-radius: 999px;
   padding: 0 6px;
@@ -705,7 +712,7 @@
 .gs-ed-name {
   font-family: var(--gs-mono);
   font-size: calc(12px * var(--gs-zoom, 1));
-  color: #FFFFFF;
+  color: var(--gs-t-bright);
   word-break: break-all;
 }
 .gs-ed-status {
@@ -730,7 +737,7 @@
   line-height: 1.55;
   color: var(--gs-t-fg);
   caret-color: var(--gs-orange);
-  background: var(--gs-blue-600);
+  background: var(--gs-term);
   tab-size: 2;
 }
 .gs-ed-text:focus-visible { box-shadow: inset 0 0 0 2px rgba(238, 99, 49, 0.45); }
@@ -933,7 +940,7 @@
 }
 /* A file with unresolved conflict markers: outlined as well as tinted, so it
    stands apart from merely modified files without relying on colour. */
-.gs-chip-work.gs-chip-conflict { background: #FFFFFF; color: #763218; box-shadow: inset 0 0 0 2px #C4441A; font-weight: 700; }
+.gs-chip-work.gs-chip-conflict { background: var(--gs-surface); color: #763218; box-shadow: inset 0 0 0 2px #C4441A; font-weight: 700; }
 
 .gs-arrow {
   display: flex;
@@ -1041,7 +1048,7 @@
   padding: 8px 10px;
   border: 1px solid var(--gs-blue-50);
   border-radius: 6px;
-  background: #FFFFFF;
+  background: var(--gs-surface);
   font-size: calc(12px * var(--gs-zoom, 1));
   color: var(--gs-gray);
 }
@@ -1074,7 +1081,7 @@
   font-family: var(--gs-mono); font-size: calc(12px * var(--gs-zoom, 1)); color: var(--gs-gray-body); }
 .gs-remote-select {
   font-family: var(--gs-mono); font-size: calc(12px * var(--gs-zoom, 1)); color: var(--gs-blue-500);
-  background: #FFFFFF; border: 1px solid var(--gs-blue-100); border-radius: 4px; padding: 1px 4px;
+  background: var(--gs-surface); border: 1px solid var(--gs-blue-100); border-radius: 4px; padding: 1px 4px;
   max-width: 100%;
 }
 .gs-remote-select:focus-visible { outline: 2px solid var(--gs-blue-vibrant); outline-offset: 1px; }
@@ -1106,7 +1113,7 @@
   position: relative;
   min-width: 0;
   border-left: 1px solid var(--gs-blue-50);
-  background: #FFFFFF;
+  background: var(--gs-surface);
 }
 .gs-tree-inner {
   position: absolute;
@@ -1137,7 +1144,7 @@
 /* a white halo keeps the hash legible where an edge runs under it */
 .gs-tree-sha {
   font-family: var(--gs-mono); font-size: 10.5px; fill: var(--gs-gray-body);
-  paint-order: stroke; stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round;
+  paint-order: stroke; stroke: var(--gs-surface); stroke-width: 4px; stroke-linejoin: round;
 }
 .gs-tree-edge { stroke-width: 2.5; stroke-linecap: round; }
 .gs-tree-ref-text { font-family: var(--gs-mono); font-size: 12px; fill: var(--gs-blue-500); }
@@ -1157,12 +1164,173 @@
 .gs-tree-below .gs-tree-inner { position: static; }
 .gs-tree-below .gs-tree-scroll { height: 320px; flex: 0 0 auto; }
 
+/* ------------------------- two computers, one remote ------------------- */
+
+/* The wrapper for `devices` and `tree-view: remote`: the box (or two boxes
+   in laptops) on the left, the commit trees in a card of their own on the
+   right, stacked below on a narrow page. A container query, since what
+   matters is the room the exercise has, not the window. */
+.gs-world { container-type: inline-size; margin: 32px 0; }
+.gs-world-row { display: flex; gap: 24px; align-items: stretch; }
+.gs-world-main { flex: 1 1 auto; min-width: 0; }
+.gs-world .gs-screen { margin: 0; }
+
+.gs.gs-world-tree {
+  flex: 0 0 300px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+}
+.gs-wt {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* the computer on screen is ringed, so its tree is easy to find */
+  box-shadow: inset 0 0 0 2px transparent;
+  border-radius: 10px;
+  transition: box-shadow 0.4s;
+}
+.gs-wt[hidden] { display: none; }
+.gs-wt.is-active { box-shadow: inset 0 0 0 2px var(--gs-blue); }
+.gs-wt-device-2.is-active { box-shadow: inset 0 0 0 2px #CB4B16; }
+.gs-wt-remote {
+  /* a grey band, which the hashes' halo follows */
+  --gs-surface: #FAFBFC;
+  border-radius: 0;
+  background: var(--gs-surface);
+  border-top: 1px solid var(--gs-blue-50);
+  border-bottom: 1px solid var(--gs-blue-50);
+}
+.gs-wt-remote:last-child { border-bottom: 0; }
+.gs-wt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 0;
+  color: var(--gs-blue-500);
+}
+.gs-wt-head .gs-icon { width: 14px; height: 14px; flex: 0 0 auto; }
+.gs-wt-note { font-size: calc(12px * var(--gs-zoom, 1)); color: var(--gs-gray-body); white-space: nowrap; }
+.gs-wt-swatch { width: 11px; height: 11px; border-radius: 2px; flex: 0 0 auto; background: var(--gs-blue-600); }
+.gs-wt-device-2 .gs-wt-swatch { background: #FDF6E3; box-shadow: inset 0 0 0 1.5px #CB4B16; }
+.gs-wt-scroll { flex: 1 1 auto; min-height: 120px; overflow: auto; }
+
+/* `devices`: the two laptops sit side by side on a track twice as wide as
+   the room, and the track slides to bring the other one on screen. */
+.gs-multi .gs-world-main { overflow: hidden; }
+.gs-world-track {
+  display: flex;
+  gap: 40px;
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.gs-multi .gs-world-track { width: calc(200% + 40px); }
+.gs-multi .gs-device {
+  flex: 0 0 calc(50% - 20px);
+  min-width: 0;
+  box-sizing: border-box;
+  /* room for the base, which is wider than the screen */
+  padding: 0 20px 4px;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.gs-multi .gs-device.is-active { opacity: 1; }
+.gs-show-2 .gs-world-track { transform: translateX(calc(-50% - 20px)); }
+/* the tree card lines up with the screens, not the bars above them */
+.gs-multi .gs.gs-world-tree { margin-top: 52px; margin-bottom: 18px; }
+
+.gs-device-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  margin-bottom: 12px;
+  font-family: var(--gs-mono);
+  font-size: calc(12px * var(--gs-zoom, 1));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gs-blue-500);
+}
+.gs-device-name { font-weight: 700; }
+.gs-device-bar > :last-child { justify-self: end; }
+/* styled as the Reset button, as a pill */
+.gs-device-switch { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 7px 14px; border-radius: 999px; }
+.gs-device-switch .gs-icon { width: 16px; height: 16px; }
+
+/* the laptops: a dark one and a silver one, so the two never look alike */
+.gs-laptop {
+  position: relative;
+  padding: 10px 10px 5px;
+  border-radius: 14px 14px 3px 3px;
+  background: #2A2A2E;
+}
+.gs-laptop::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: #55555C;
+}
+.gs-laptop > .gs { border: 0; border-radius: 4px 4px 0 0; box-shadow: none; }
+.gs-laptop-base {
+  height: 14px;
+  margin: 0 -20px;
+  border-radius: 0 0 16px 16px;
+  background: #B9BEC5 linear-gradient(#A3A9B1, #A3A9B1) center top / 110px 5px no-repeat;
+}
+.gs-device-2 .gs-laptop { background: #D3D7DC; }
+.gs-device-2 .gs-laptop::before { background: #9EA4AB; }
+.gs-device-2 .gs-laptop-base { background-color: #C4C8CD; background-image: linear-gradient(#AFB4BA, #AFB4BA); }
+/* The second computer has a theme of its own, Solarized Light, so the
+   two are never mistaken for each other. Every text colour keeps AA on
+   the cream terminal. */
+.gs-device-2 .gs {
+  --gs-surface:  #FDF6E3;
+  --gs-term:     #FDF6E3;
+  --gs-term-side:#EEE8D5;
+  --gs-off-white:#EEE8D5;
+  --gs-blue-50:  #DDD3B8;
+  --gs-blue-100: #C9BE9E;
+  --gs-blue-500: #073642;
+  --gs-blue-600: #073642;
+  --gs-blue:     #1F6FA8;
+  --gs-orange:   #CB4B16;
+  --gs-gray:     #3E5259;
+  --gs-gray-body:#586E75;
+  --gs-t-fg:     #3E5259;
+  --gs-t-dim:    #586E75;
+  --gs-t-green:  #5B6B00;
+  --gs-t-red:    #B23F12;
+  --gs-t-yellow: #8A6A00;
+  --gs-t-blue:   #1F6FA8;
+  --gs-t-bright: #073642;
+}
+
+/* below the boxes when there is no room beside them; after the rules
+   above so it wins over them */
+@container (max-width: 820px) {
+  .gs-world-row { flex-direction: column; }
+  .gs.gs-world-tree, .gs-multi .gs.gs-world-tree { flex: 0 0 auto; min-height: 0; margin: 0; }
+  .gs-wt { flex: 0 0 auto; }
+  .gs-wt-scroll { flex: 0 0 auto; height: 220px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-world-track, .gs-multi .gs-device, .gs-wt { transition: none; }
+}
+
 /* ------------------------------- tasks -------------------------------- */
 
 .gs-tasks:not(:empty) {
   border-top: 1px solid var(--gs-blue-50);
   padding: 14px 16px 16px;
-  background: #FFFFFF;
+  background: var(--gs-surface);
 }
 .gs-tasks-h {
   font-family: var(--gs-mono);

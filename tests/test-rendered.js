@@ -1,7 +1,7 @@
-/* End-to-end: load the RENDERED example.html (the author's guide) in jsdom,
+/* End-to-end: load the RENDERED tests/fixtures/guide.qmd in jsdom,
    execute its real inlined scripts, and drive all seven demo boxes to
    completion.
-   Run: node test-rendered.js ../example.html */
+   Run: ./tests/run.sh, which renders it first */
 const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -9,7 +9,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 // a path given on the command line is relative to where you ran node from
 const target = process.argv[2]
   ? path.resolve(process.cwd(), process.argv[2])
-  : path.resolve(__dirname, '..', 'example.html');
+  : path.resolve(__dirname, '..', 'guide.html');
 const html = fs.readFileSync(target, 'utf8');
 
 const consoleErrors = [];
@@ -87,7 +87,10 @@ function outText(win, hostId) {
 
   // whichever ids the page used (hand-written qmd or the extension)
   const ALL_IDS = Array.from(win.document.querySelectorAll('.git-sandbox')).map(d => d.id);
-  check('page has eight demo boxes', ALL_IDS.length === 8, JSON.stringify(ALL_IDS));
+  check('page has nine demo boxes', ALL_IDS.length === 9, JSON.stringify(ALL_IDS));
+  check('two-computers mounts two laptops and a tree card',
+    win.document.querySelectorAll('#two-computers .gs-laptop > .gs').length === 2 &&
+    !!win.document.querySelector('#two-computers .gs-world-tree'));
   // later additions are looked up by id; the original six by position
   const IDS = ALL_IDS.filter(id => id !== 'conflict-flow' && id !== 'tree-flow-view');
   const [ID1, ID2, ID3, ID4, ID5, ID6] = IDS;
@@ -311,8 +314,10 @@ function outText(win, hostId) {
       .map(t => t.closest('.git-sandbox').id).sort();
     check('other boxes keep their commit tree closed',
       openTrees.join(' ') === 'tree-flow tree-flow-view', openTrees.join(' '));
+    // all but tree-flow and its view, whose trees are open, and two-computers,
+    // whose trees have a card
     check('other boxes offer the tree from a header button',
-      win.document.querySelectorAll('.gs-tree-btn').length === win.document.querySelectorAll('.git-sandbox').length - 2);
+      win.document.querySelectorAll('.gs-tree-btn').length === win.document.querySelectorAll('.git-sandbox').length - 3);
     check('tree-flow seed drawn as C0 and C1', names() === 'C0 C1', names());
 
     await type('git checkout -b report');
@@ -360,7 +365,6 @@ function outText(win, hostId) {
   check('no page script errors', consoleErrors.length === 0, consoleErrors.join('\n     '));
   check('the guide links to the repository',
     !!win.document.querySelector('a[href="https://github.com/jansim/quarto-git-sandbox"]'));
-  check('the guide links to the reveal.js deck', !!win.document.querySelector('a[href="example-revealjs.html"]'));
   check('guide title present', /Interactive Git exercises/.test(win.document.title), win.document.title);
   check('copyable block source is shown on the page',
     /```git-sandbox/.test(win.document.body.textContent));

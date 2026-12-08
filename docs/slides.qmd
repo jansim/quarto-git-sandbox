@@ -1,0 +1,61 @@
+---
+title: "reveal.js slides"
+description: "Boxes on slides, self-typing commands, and repositories that carry across slides."
+---
+
+Use the filter with `format: revealjs` as with HTML. While the terminal has
+focus, keys go to it, not to reveal.js.
+
+<iframe class="deck-frame" src="deck.html" title="Demo deck with git-sandbox boxes" loading="lazy"></iframe>
+
+[Open the deck full screen](deck.html){target="_blank"} ·
+[source](https://github.com/jansim/quarto-git-sandbox/blob/main/docs/deck.qmd)
+
+## Commands that type themselves
+
+`script` lists commands to play back. On a slide each command is two
+fragments: one types it, the next runs it; stepping back undoes it.
+Outside a presentation, a **Next** button steps through instead (hover the
+`[0/6]` counter). Use `-m` on commits, or the script stops in vim.
+
+```git-sandbox
+id: scripted
+title: A scripted demo
+prompt: "~/demo $"
+panel-tabs: [files, history]
+script: |
+  git init
+  echo "# Notes" > notes.md
+  git status
+  git add notes.md
+  git commit -m "Start the notes"
+  git log --oneline
+```
+
+## Same repository on a later slide
+
+`share` points a box at an earlier box's repository (and its prompt and
+layout, unless the box sets its own):
+
+````markdown
+## Make a first commit
+
+```git-sandbox
+id: deck-repo
+panel-tabs: [files, history]
+tasks:
+  - text: Commit a file
+    when: commits >= 1
+```
+
+## Meanwhile, on a later slide
+
+```git-sandbox
+share: deck-repo
+tree-view: true
+panels: false
+tasks:
+  - text: Merge a branch `idea` into `main`
+    when: on main and merged idea into main
+```
+````

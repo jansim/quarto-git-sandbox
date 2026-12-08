@@ -1,0 +1,36 @@
+project:
+  type: book
+  output-dir: _site
+
+book:
+  title: "git-sandbox"
+  subtitle: "Interactive Git exercises for Quarto"
+  site-url: https://jansim.github.io/quarto-git-sandbox/
+  repo-url: https://github.com/jansim/quarto-git-sandbox
+  repo-actions: [issue]
+  search: true
+  chapters:
+    - index.qmd
+    - scene.qmd
+    - tasks.qmd
+    - remotes.qmd
+    - layout.qmd
+    - slides.qmd
+    - reference.qmd
+  page-footer:
+    center: "MIT licensed · [Source and issues on GitHub](https://github.com/jansim/quarto-git-sandbox)"
+
+# show-source puts the block that made each box right under it.
+filters:
+  - _filters/show-source.lua
+  - git-sandbox
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    css: styles.css
+    number-sections: false
+    toc-depth: 2
+    code-copy: true

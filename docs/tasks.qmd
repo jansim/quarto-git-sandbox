@@ -1,0 +1,81 @@
+---
+title: "Tasks and conditions"
+description: "A checklist that ticks itself as the reader works."
+---
+
+Each task has Markdown `text:` and a `when:` condition. A task ticks once
+its condition holds and stays ticked. `done-note` appears when all are done.
+
+```git-sandbox
+id: when-playground
+title: Three conditions
+prompt: "~/demo-project $"
+done-note: Done!
+seed: |
+  git init
+  echo "# Demo project" > README.md
+  git add .
+  git commit -m "Add the README"
+tasks:
+  - text: 'Create a branch `docs` (`branch docs`)'
+    when: branch docs
+  - text: 'Add a file mentioning Setup (`file SETUP.md contains "Setup"`)'
+    when: file SETUP.md contains "Setup"
+  - text: 'Merge it into `main` (`on main and merged docs into main`)'
+    when: on main and merged docs into main
+```
+
+## The `when:` language
+
+| Condition | True when |
+|---|---|
+| `repo` | `git init` has run |
+| `clean` | Nothing uncommitted or untracked |
+| `staged` | Something is staged |
+| `commits >= 3` | At least 3 commits. Also `>`, `<`, `<=`, `==` |
+| `commits on report >= 2` | Counted from branch `report` |
+| `branch report` | Branch `report` exists |
+| `on main` | `HEAD` is on `main` |
+| `detached` | `HEAD` is on a commit, not a branch |
+| `merged report into main` | A merge or pull brought `report` into `main` (fast-forwards count) |
+| `merge commit` | Some commit has two parents |
+| `merging` | A conflicted merge is in progress |
+| `conflicts` | Files still have unresolved conflicts |
+| `file a.txt` | The file exists |
+| `file a.txt contains "Q3"` | …and contains the text (or a `/regex/`) |
+| `ran /git\s+status/` | The reader ran a matching command |
+| `remote` | `origin` has been added |
+| `pushed` | The current branch is fully pushed |
+
+Combine with `and`, `or`, `not` and parentheses:
+
+```yaml
+when: on main and merged report into main
+when: not branch forecast and ran /git\s+branch\s+-[dD]/
+```
+
+Prefer state over `ran`: `commits >= 1` works however the commit was made.
+
+## The `js:` escape hatch
+
+For anything else, `js:` takes a JavaScript expression over a context `c`:
+
+```yaml
+tasks:
+  - text: Write a commit message longer than ten characters
+    js: c.graph.commits.some(x => x.message.length > 10)
+```
+
+| Field | Contents |
+|---|---|
+| `c.isRepo` | Boolean |
+| `c.graph.commits` | `[{ oid, short, message, parents, refs, lane, timestamp, author }]` |
+| `c.graph.branches` | `[{ name, oid, isHead }]` |
+| `c.graph.head` | Current branch |
+| `c.status` | `{ staged, modified, untracked, deleted, stagedDeleted, ignored }` |
+| `c.files` | Working-directory file names |
+| `c.history` | Commands typed, in order |
+| `c.remote` | `null` or `{ url, branch, tracked, ahead, behind, graph }` |
+| `c.sb` | The sandbox, e.g. `await c.sb.readFile('a.txt')` |
+
+`js:` needs `'unsafe-eval'` under a Content Security Policy; `when:` doesn't.

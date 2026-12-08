@@ -1,0 +1,59 @@
+---
+title: "Reference"
+description: "Supported commands, limits, and use without Quarto."
+---
+
+## Commands
+
+**Git:** `init`, `status [--ignored]`, `add [-f]`, `rm [--cached] [-r]`,
+`check-ignore`, `commit [-a] [-m]`, `restore [--staged] [--source=<commit>] <file>`,
+`reset [--soft|--mixed|--hard] [<commit>|<file>]`,
+`log [--oneline] [--all] [-<n>] [<ref>]`, `diff`,
+`branch [-d] [-a|-r] [<name> [<start>]]`, `branch --set-upstream-to=origin/<branch>`,
+`checkout [-b] <branch> [<start>]`, `checkout --track origin/<branch>`,
+`checkout <commit>`, `switch [-c|--detach|-]`, `merge <ref>`,
+`remote [-v] | add origin <url> | remove origin`, `clone <url>`,
+`push [-u origin <branch>]`, `fetch`, `pull [origin <branch>]`,
+`config [--global] <key> [<value>]`, and `-h` on any of them.
+
+**Shell:** `ls [-a]`, `cat`, `echo`, `touch`, `rm [-rf]`, `mkdir`, `cd`,
+`pwd`, `whoami`, `help`, `clear`, `reset`, `undo`, `rewind <n>`. `>` and
+`>>` redirect any command; globs expand as in bash; `.gitignore` works.
+
+## Details
+
+- **Folders:** the repository is always the project folder. `cd` moves
+  inside it (`cd ~` returns to the top), and relative paths resolve from
+  the current folder, as in git.
+- **`.gitignore`:** ignored files drop out of `git status` and `git add .`;
+  `git add -f` and `git status --ignored` work. Already-tracked files stay
+  tracked until `git rm --cached`.
+- **Upstreams:** `git status` says whether the branch is ahead of or behind
+  `origin/<branch>` as of the last fetch. `git switch <branch>` for a branch
+  that only exists on the remote creates a tracking branch.
+- **Other formats:** in PDF, Word or Markdown output each box becomes a note
+  listing its tasks.
+
+## In the box
+
+- **Undo** takes back the last change (up to 20). **Reset** restores the seed.
+- **Editor tab:** file browser, create and edit files, Ctrl/Cmd+S to save.
+- `git commit` without `-m` opens vim: `i` to type, `Esc`, then `:wq`.
+
+## Not supported
+
+No real network (the remote lives in the page), no merge tool (conflicts
+use markers), no `rebase`, `stash`, `cherry-pick` or `revert`.
+
+## Without Quarto
+
+[`example-embed.html`](https://github.com/jansim/quarto-git-sandbox/blob/main/example-embed.html)
+shows a plain HTML page: load the scripts from
+`_extensions/git-sandbox/resources/` and call `GitSandboxUI.mount()` with
+the same options in camelCase.
+
+## Embedding notes
+
+- The Git engine is 80 KB gzipped and loads after the page.
+- With `embed-resources: true`, a CSP needs `script-src data:`.
+- Output is an `aria-live` region and colours meet WCAG AA.

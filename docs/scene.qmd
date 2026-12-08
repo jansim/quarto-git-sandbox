@@ -1,0 +1,75 @@
+---
+title: "Setting the scene"
+description: "Start the reader mid-story with `seed`, `intro`, `hints` and `prompt`."
+---
+
+## `seed`
+
+Commands run before the reader arrives, one per line. **Reset** runs them
+again; a failing seed shows an error. Commit with `-m`, since a seed can't
+use vim.
+
+```git-sandbox
+id: diverged
+title: Two branches
+prompt: "~/sales-analysis $"
+hints: [git log --oneline forecast, git merge forecast]
+seed: |
+  git init
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git checkout -b forecast
+  echo "arima(sales)" > forecast.R
+  git add .
+  git commit -m "Add a first forecast model"
+  git checkout main
+```
+
+### Merge conflicts
+
+Two branches that change the same line conflict on merge, as in git. The
+reader resolves the file (Editor tab), then `git add` and `git commit`.
+
+```git-sandbox
+id: conflict
+title: Two edits to one line
+prompt: "~/sales-analysis $"
+hints: [git merge title, cat README.md]
+seed: |
+  git init
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git checkout -b title
+  echo "# Sales analysis 2026" > README.md
+  git commit -am "Retitle for the new year"
+  git checkout main
+  echo "# Quarterly sales analysis" > README.md
+  git commit -am "Say which sales"
+```
+
+### Seed-only commands
+
+- `rewind <n>` moves the current branch back `n` commits; after a push this
+  leaves the remote ahead. See [Remotes](remotes.qmd).
+- `device 2` / `device 1` switch computers when using
+  [`devices`](remotes.qmd#two-computers-one-remote).
+
+## `intro`
+
+Terminal text, not Markdown. Colour tags: `{y}` yellow, `{g}` green, `{r}`
+red, `{b}` blue, `{w}` bold, `{/}` to end.
+
+```git-sandbox
+id: colours
+editor: false
+panels: false
+intro: |
+  {y}yellow{/} {g}green{/} {r}red{/} {b}blue{/} {w}bold{/}
+```
+
+## `hints` and `prompt`
+
+`hints` put a command in the prompt without running it. `prompt` sets the
+prompt text; `~/sales-analysis $` makes the folder `sales-analysis`.

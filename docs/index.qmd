@@ -1,0 +1,130 @@
+---
+title: "Interactive Git exercises for Quarto"
+subtitle: "A real Git repository, running in the reader's browser"
+toc-depth: 3
+---
+
+A ` ```git-sandbox ` block becomes a Git repository in the page. Readers
+type real `git` commands and see files, staging area, diff and history
+update. Nothing is installed or uploaded; a reload starts over.
+
+## Install
+
+```bash
+quarto add jansim/quarto-git-sandbox
+```
+
+```yaml
+filters:
+  - git-sandbox
+```
+
+Requires Quarto 1.4+ and `html` or `revealjs` output.
+
+## Examples
+
+Both examples have hints: click one to put it in the prompt, then press
+Enter.
+
+### Resolve a merge conflict
+
+Two branches changed the same line. `tree-view: true` draws the history
+beside the box, and the tasks walk through the conflict.
+
+```git-sandbox
+id: conflict-tour
+title: Resolve a merge conflict
+prompt: "~/sales-analysis $"
+tree-view: true
+intro: |
+  You and a colleague both retitled {y}README.md{/}. Merge their branch.
+hints: [git log --oneline --all, git merge title, cat README.md, 'echo "# Quarterly sales analysis 2026" > README.md', git add README.md, 'git commit -m "Merge the new title"']
+done-note: Conflict resolved, and the tree shows the merge commit joining both branches.
+seed: |
+  git init
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git checkout -b title
+  echo "# Sales analysis 2026" > README.md
+  git commit -am "Retitle for the new year"
+  git checkout main
+  echo "# Quarterly sales analysis" > README.md
+  git commit -am "Say which sales"
+tasks:
+  - text: Merge `title` into `main` and read the `CONFLICT` message
+    when: conflicts
+  - text: Fix `README.md` (here or in the Editor tab) and stage it
+    when: merging and not conflicts and not file README.md contains "<<<<<<<"
+  - text: Finish the merge with `git commit`
+    when: merged title into main and merge commit
+```
+
+### Two computers, one remote
+
+`devices` puts two laptops on one remote; the button above the laptop
+switches between them. `tree-view: remote` draws all three histories.
+Gitta pushed first, so your push is rejected until you pull.
+
+```git-sandbox
+id: push-tour
+title: A rejected push
+prompt: "~/sales-analysis $"
+devices: [Your computer, Gitta's computer]
+tree-view: remote
+intro: |
+  You committed a chart. Gitta pushed a forecast in the meantime.
+hints: [git status, git push, git pull, git log --oneline]
+done-note: Rejected, pulled, pushed. All three trees agree again.
+seed: |
+  git init
+  git remote add origin https://github.com/acme/sales-analysis
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git push -u origin main
+  device 2
+  git clone https://github.com/acme/sales-analysis
+  echo "arima(sales)" > forecast.R
+  git add .
+  git commit -m "Add a forecast"
+  git push
+  device 1
+  echo "plot(sales)" > chart.R
+  git add .
+  git commit -m "Add a chart"
+tasks:
+  - text: Try `git push` and read why it is rejected
+    when: ran /^\s*git\s+push/
+  - text: Bring in Gitta's commit with `git pull`
+    when: merged origin/main into main
+  - text: Push the result
+    when: merge commit and pushed
+```
+
+## Options
+
+All options are optional.
+
+| Option | What it does |
+|---|---|
+| `id` | HTML id. Default `git-sandbox-1`, `-2`, … |
+| `title` | Header text. Markdown allowed. |
+| `prompt` | Shell prompt; also names the project folder. Default `~/project $`. |
+| `intro` | Terminal text shown on load. [Colour tags](scene.qmd#intro), not Markdown. |
+| `hints` | Buttons that fill in a command. |
+| `seed` | Commands run before the reader arrives. [More](scene.qmd) |
+| `tasks` | Checklist of `text:` + `when:` (or `js:`). [More](tasks.qmd) |
+| `done-note` | Shown when all tasks are done. Markdown allowed. |
+| `tree-view` | Commit tree: `toggle` (default), `true`, `false`, `remote`. [More](layout.qmd#the-commit-tree) |
+| `editor` | `false` removes the Editor tab. |
+| `panels` | Panels below the terminal: `toggle` (default), `true`, `false`. |
+| `panel-tabs` | Which panels, in order: `files`, `changes`, `history`, `remote`. |
+| `share` | `id` of another box whose repository this box shows; its layout options are used unless set here. [More](layout.qmd#two-boxes-one-repository) |
+| `devices` | Two computers on one remote: `true` or two names. [More](remotes.qmd#two-computers-one-remote) |
+| `script` | Commands to play back step by step. [More](slides.qmd) |
+
+In a `[...]` list, single-quote entries containing double quotes:
+`'git commit -m "First commit"'`.
+
+Invalid options and conditions render as visible error messages.
