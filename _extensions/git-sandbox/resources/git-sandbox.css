@@ -1187,17 +1187,29 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  /* the computer on screen is ringed, so its tree is easy to find */
-  box-shadow: inset 0 0 0 2px transparent;
+  position: relative;
   border-radius: 10px;
+}
+/* the computer on screen is ringed, so its tree is easy to find. The ring
+   is drawn on a layer above the tree rather than as an inset box-shadow:
+   an inset shadow paints beneath the element's content, so a commit node
+   or hash near the edge would sit on top of the ring and cut through it. */
+.gs-wt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px transparent;
+  pointer-events: none;
   transition: box-shadow 0.4s;
 }
 .gs-wt[hidden] { display: none; }
-.gs-wt.is-active { box-shadow: inset 0 0 0 2px var(--gs-blue); }
-.gs-wt-device-2.is-active { box-shadow: inset 0 0 0 2px #CB4B16; }
+.gs-wt.is-active::after { box-shadow: inset 0 0 0 2px var(--gs-blue); }
+.gs-wt-device-2.is-active::after { box-shadow: inset 0 0 0 2px #CB4B16; }
 .gs-wt.is-switch { cursor: pointer; }
-.gs-wt.is-switch:hover { box-shadow: inset 0 0 0 2px var(--gs-blue-50); }
-.gs-wt-device-2.is-switch:hover { box-shadow: inset 0 0 0 2px rgba(203, 75, 22, 0.35); }
+.gs-wt.is-switch:hover::after { box-shadow: inset 0 0 0 2px var(--gs-blue-50); }
+.gs-wt-device-2.is-switch:hover::after { box-shadow: inset 0 0 0 2px rgba(203, 75, 22, 0.35); }
 .gs-wt.is-switch:focus-visible { outline: 3px solid rgba(50, 118, 181, 0.45); outline-offset: -3px; }
 .gs-wt-remote {
   /* a grey band, which the hashes' halo follows */
@@ -1332,7 +1344,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gs-world-track, .gs-multi .gs-device, .gs-wt { transition: none; }
+  .gs-world-track, .gs-multi .gs-device, .gs-wt::after { transition: none; }
 }
 
 /* ------------------------------- tasks -------------------------------- */
@@ -1471,6 +1483,11 @@
 /* the stages fill that area rather than leaving a band of white under them */
 .reveal .gs-fill .gs-panel > .gs-stages { min-height: 100%; }
 .reveal .gs-fill .gs-graph-scroll, .reveal .gs-fill .gs-diff { overflow: visible; }
+/* `devices`: the screen sits flush in the laptop's bezel, as on a page,
+   and the bar above and the laptop's base below take room from the box,
+   so the terminal may get a little shorter before the views below spill */
+.reveal .gs-laptop > .gs { margin: 0; }
+.reveal .gs-laptop > .gs-fill .gs-term-wrap { min-height: 140px; }
 
 @media print {
   .gs-term-wrap, .gs-viz { break-inside: avoid; }
