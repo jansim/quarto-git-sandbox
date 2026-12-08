@@ -144,6 +144,10 @@
 
   function laneColor(lane) { return LANE_COLORS[lane % LANE_COLORS.length]; }
 
+  // A commit's colour: the commit tree's (set by naming.paint()), so a
+  // branch and its commits look alike in every panel; its lane's otherwise.
+  function commitHue(c) { return c.color || laneColor(c.lane); }
+
   function maxLane(model) {
     return model.commits.reduce(function (m, c) { return Math.max(m, c.lane); }, 0);
   }
@@ -208,7 +212,7 @@
       var refLayouts = (c.refs || []).map(function (r) {
         var label = (r.isHead ? 'HEAD → ' : '') + r.name;
         var w = label.length * (r.isHead ? 7.1 : 6.6) + 14;  // the HEAD label is bold
-        var lay = { label: label, x: tx, w: w, isHead: r.isHead, remote: r.remote };
+        var lay = { label: label, x: tx, w: w, isHead: r.isHead, remote: r.remote, color: r.color };
         tx += w + 6;
         return lay;
       });
@@ -231,7 +235,7 @@
     model.commits.forEach(function (c, i) {
       var cy = cyOf(i), row = rows[i];
       drawNode(svg, c, x(c.lane), cy, 7);
-      row.refLayouts.forEach(function (rl) { drawRef(svg, rl, cy, 20, 7, laneColor(c.lane)); });
+      row.refLayouts.forEach(function (rl) { drawRef(svg, rl, cy, 20, 7, rl.color || commitHue(c)); });
       svgEl('text', { x: row.shaX, y: cy + 4, 'class': 'gs-sha' }, svg, c.short);
       var msg = svgEl('text', { y: cy + 4, 'class': 'gs-msg' }, svg);
       row.lines.forEach(function (line, li) {
@@ -260,7 +264,7 @@
             x2 + ',' + (y2 - (y2 - y1) * 0.45) + ' ' + x2 + ',' + y2;
         svgEl('path', {
           d: d, fill: 'none', 'stroke-width': 2, opacity: 0.55,
-          stroke: laneColor(pi === 0 ? c.lane : model.commits[j].lane)
+          stroke: commitHue(pi === 0 ? c : model.commits[j])
         }, svg);
       });
     });
@@ -269,7 +273,7 @@
   // Outlined in the lane colour over a pale tint of it, as in the commit
   // tree; merge commits stay hollow.
   function drawNode(svg, c, cx, cy, r) {
-    var color = laneColor(c.lane);
+    var color = commitHue(c);
     svgEl('circle', {
       cx: cx, cy: cy, r: r, stroke: color, 'stroke-width': r > 5 ? 2.5 : 2,
       fill: (c.parents || []).length > 1 ? '#FFFFFF' : tint(color, 0.8)
@@ -315,7 +319,7 @@
         var label = (r.isHead ? 'HEAD → ' : '') + r.name;
         var w = label.length * (r.isHead ? 6.5 : 6.1) + 10;
         if (line.length && lx + w > W - 6) { refLines.push(line); line = []; lx = textX; }
-        line.push({ label: label, x: lx, w: w, isHead: r.isHead, remote: r.remote, onRemote: !!onRemote });
+        line.push({ label: label, x: lx, w: w, isHead: r.isHead, remote: r.remote, onRemote: !!onRemote, color: r.color });
         lx += w + 4;
       });
       if (line.length) refLines.push(line);
@@ -341,7 +345,7 @@
       drawNode(svg, c, x(c.lane), cyOf(i), 5);
       row.refLines.forEach(function (l, li) {
         var cy = top + li * (refH + refGap) + refH / 2;
-        l.forEach(function (rl) { drawRef(svg, rl, cy, refH, 5, laneColor(c.lane)); });
+        l.forEach(function (rl) { drawRef(svg, rl, cy, refH, 5, rl.color || commitHue(c)); });
       });
       var ty = top + row.refLines.length * (refH + refGap) + textH / 2 + 4;
       svgEl('text', { x: textX, y: ty, 'class': 'gs-sha' }, svg, c.short);
@@ -465,9 +469,12 @@
              '<div class="gs-chips">' + chips + '</div></div>';
     }
 
-    var nCommits = graph.commits.length;
+    // the commits on the checked-out branch (HEAD's history), not every
+    // commit in the repository
+    var nCommits = branchCommitCount(graph);
     var repoItems = nCommits
-      ? [{ f: nCommits + ' commit' + (nCommits === 1 ? '' : 's'), k: graph.head || 'detached' }]
+      ? [{ f: nCommits + ' commit' + (nCommits === 1 ? '' : 's'), k: graph.head || 'detached',
+           color: commitColor(graph) }]
       : [];
 
     node.innerHTML =
@@ -480,7 +487,9 @@
         miniHistory(graph) +
         (repoItems.length
           ? '<div class="gs-chips">' + repoItems.map(function (it) {
-              return '<span class="gs-chip gs-chip-repo" data-col="repo" data-file="' + esc(it.f) + '">' + esc(it.f) +
+              // tinted and outlined in the branch's colour, like its label in the tree
+              var look = ' style="background:' + tint(it.color, 0.85) + ';box-shadow:inset 0 0 0 1.5px ' + it.color + '"';
+              return '<span class="gs-chip gs-chip-repo" data-col="repo" data-file="' + esc(it.f) + '"' + look + '>' + esc(it.f) +
                      '<span class="gs-chip-k">' + esc(it.k) + '</span></span>';
             }).join('') + '</div>'
           : '') +
@@ -508,7 +517,7 @@
     }
     return '<div class="gs-mini" aria-label="Recent commits, newest first"><div class="gs-mini-track">' +
       chain.map(function (c) {
-        var color = laneColor(c.lane);
+        var color = commitHue(c);
         var merge = c.parents.length > 1;
         // the line to the parent, if the parent exists (a root has none)
         var edge = c.parents.length && byOid[c.parents[0]]
@@ -756,10 +765,24 @@
     return Math.round(MORPH + MOVE * 0.85);
   }
 
-  // The lane colour of the commit HEAD points at, as the graph draws it.
+  // The colour of the commit HEAD points at, as the commit tree draws it.
   function commitColor(graph) {
     var head = graph.commits.filter(function (c) { return c.oid === graph.headOid; })[0];
-    return laneColor(head ? head.lane : 0);
+    return head ? commitHue(head) : laneColor(0);
+  }
+
+  // How many commits HEAD's history holds: those reachable from it.
+  function branchCommitCount(graph) {
+    var byOid = {}, seen = {}, n = 0, stack = [graph.headOid];
+    graph.commits.forEach(function (c) { byOid[c.oid] = c; });
+    while (stack.length) {
+      var oid = stack.pop();
+      if (!oid || seen[oid] || !byOid[oid]) continue;
+      seen[oid] = true;
+      n++;
+      byOid[oid].parents.forEach(function (p) { stack.push(p); });
+    }
+    return n;
   }
 
   // `el`'s box relative to `node`, in node's own (unscaled) CSS pixels.
@@ -1039,7 +1062,9 @@
     // the open vim session, if any: { abandon() }
     var vim = null;
     var treeScroll = host.querySelector('.gs-tree-scroll');
-    var tree = treeOn ? root.GitSandboxTree.createTreeView(host.querySelector('.gs-tree-svg')) : null;
+    // commit names and branch colours, shared by the tree and every graph
+    var naming = root.GitSandboxTree.createNaming();
+    var tree = treeOn ? root.GitSandboxTree.createTreeView(host.querySelector('.gs-tree-svg'), naming) : null;
     // the first drawing after a reset appears at once; later ones animate
     var treeInstant = true;
 
@@ -1083,7 +1108,7 @@
         prompt: promptText(),
         histLen: history.length,
         done: tasks.map(function (t) { return !!t._done; }),
-        tree: tree ? tree.snapshot() : null
+        naming: naming.snapshot()
       };
     }
 
@@ -1092,7 +1117,7 @@
       sb.restore(snap.core);
       // C-names given out since the snapshot are handed back, so the next
       // commit reuses the undone one's name
-      if (tree) tree.restore(snap.tree);
+      naming.restore(snap.naming);
       out.innerHTML = snap.outHtml;
       out.scrollTop = out.scrollHeight;
       history.length = snap.histLen;
@@ -1753,6 +1778,9 @@
 
     async function refresh() {
       var graph = await sb.graphModel();
+      // name new commits and colour every commit and branch as the tree does
+      naming.name(graph);
+      naming.paint(graph);
       var isRepo = await sb.isRepo();
       var status = isRepo ? await sb.statusModel()
         : { staged: [], modified: [], untracked: [], deleted: [], stagedDeleted: [], conflicted: [], merging: false, ignored: [] };
@@ -1784,7 +1812,7 @@
         remoteName = remote.name;
         drawRemoteName(remote);
         renderCompactGraph(localSvg, graph);
-        renderCompactGraph(remoteSvg, remote.graph, true);
+        renderCompactGraph(remoteSvg, naming.paint(remote.graph), true);
         lastRemoteGraph = remote.graph;
         lastRemoteGraphW = remoteSvg.clientWidth;
         lastLocalGraphW = localSvg.clientWidth;
@@ -2210,6 +2238,7 @@
       fbCreate.hidden = true;
       upLevels = 0;
       expanded = {};
+      naming.reset();
       if (tree) { tree.reset(); treeInstant = true; }
       openCommits = {};
       commitInfo = {};
