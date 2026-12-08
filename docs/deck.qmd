@@ -73,3 +73,9 @@ script: |
   git commit -m "Start the notes"
   git log --oneline
 ```
+
+## How it was written
+
+Every box here is a ` ```git-sandbox ` block in
+[`docs/deck.qmd`](https://github.com/jansim/quarto-git-sandbox/blob/main/docs/deck.qmd).
+The [reveal.js page](slides.html) of the documentation explains the options.
