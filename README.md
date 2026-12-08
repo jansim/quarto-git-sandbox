@@ -2,7 +2,7 @@
 
 [![test](https://github.com/jansim/quarto-git-sandbox/actions/workflows/test.yml/badge.svg)](https://github.com/jansim/quarto-git-sandbox/actions/workflows/test.yml)
 
-**[Try the live demo →](https://jansim.github.io/quarto-git-sandbox/)**
+**[Documentation and live examples →](https://jansim.github.io/quarto-git-sandbox/)**
 
 > [!NOTE]
 > This repository is a separately developed fork of
@@ -59,14 +59,13 @@ filters:
 ---
 ```
 
-`example.qmd` in this repository is an author's guide built with the extension itself:
-six working boxes, each paired with the block that produced it, from a tour
-of the panels through branching, merging, pushing to a remote, and the
-optional commit tree.
-Render it to see everything working:
+The [documentation site](https://jansim.github.io/quarto-git-sandbox/) is
+built with the extension itself, from `docs/` in this repository: one page
+per feature, each box shown with the block that made it, and a reveal.js
+deck. Render it locally to see everything working:
 
 ```bash
-quarto render example.qmd
+quarto render docs
 ```
 
 Requires Quarto 1.4 or later, and an HTML output format.

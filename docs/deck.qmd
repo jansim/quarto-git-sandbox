@@ -16,14 +16,8 @@ filters:
 
 ## A repository on a slide
 
-A ` ```git-sandbox ` block works on a slide like anywhere else. On a slide
-there is less room, so the next one keeps the commit tree behind a button
-in its title bar and offers only two of the views below the terminal; the
-chevron at the end of their tabs folds them away.
-
-Source code and issues:
-[github.com/jansim/quarto-git-sandbox](https://github.com/jansim/quarto-git-sandbox).
-The [author's guide](example.html) explains every option.
+Each box on the next slides is a real Git repository.
+[How this deck was written](slides.html).
 
 ## Make a first commit
 
@@ -80,46 +74,8 @@ script: |
   git log --oneline
 ```
 
-## How the scripted slide was written {.smaller}
+## How it was written
 
-`script` lists commands to play back. Each one takes two steps through
-the slide: the first types it into the prompt, the second runs it.
-Stepping back takes it back again.
-
-````markdown
-```git-sandbox
-id: deck-script
-title: A scripted demo
-script: |
-  git init
-  echo "# Notes" > notes.md
-  git status
-```
-````
-
-The counter at the right of the prompt shows which command is up. Hover
-it for the whole list: click a command to jump to it, or skip the one
-waiting in the prompt.
-
-## How the second slide was written {.smaller}
-
-`share` points a box at an earlier exercise's repository. The view has
-its own title, tasks and layout, and no `seed`: the repository comes from
-the box it shares.
-
-````markdown
-```git-sandbox
-id: deck-branch
-share: deck-repo
-title: Branch and merge, same repository
-editor: false
-tree-view: true
-panels: false
-tasks:
-  - text: Create and switch to a branch called `idea`
-    when: on idea
-```
-````
-
-Typing in a box does not move the slides: reveal.js leaves keys alone
-while the terminal has focus. Click outside the box to navigate again.
+Every box here is a ` ```git-sandbox ` block in
+[`docs/deck.qmd`](https://github.com/jansim/quarto-git-sandbox/blob/main/docs/deck.qmd).
+The [reveal.js page](slides.html) of the documentation explains the options.

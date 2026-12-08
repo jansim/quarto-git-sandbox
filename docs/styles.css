@@ -1,0 +1,9 @@
+.gs-example { margin: 1.5rem 0 2rem; }
+.gs-example > div.sourceCode { margin-top: 0.75rem; }
+
+.deck-frame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 0.5rem;
+}

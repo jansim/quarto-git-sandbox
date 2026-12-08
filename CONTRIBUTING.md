@@ -55,8 +55,8 @@ wrote it.
 | `tests/test-ui.js` | Terminal, staging diagram and commit graph, at DOM level |
 | `tests/test-errors.js` | Bad options and bad conditions produce visible messages |
 | `tests/test-embed.js` | The same widget on a plain HTML page, without Quarto |
-| `tests/test-rendered.js` | The real rendered `example.qmd`, driven end to end |
-| `tests/test-revealjs.js` | The rendered `example-revealjs.qmd`: boxes on reveal.js slides, one repository shared across two |
+| `tests/test-rendered.js` | The real rendered `tests/fixtures/guide.qmd`, driven end to end |
+| `tests/test-revealjs.js` | The rendered `docs/deck.qmd`: boxes on reveal.js slides, one repository shared across two |
 | `tests/test-realgit.js` | The same commands run in the sandbox and through the real `git` binary, with the terminal output compared |
 
 The UI and end-to-end suites use jsdom, so they run in CI without a browser.

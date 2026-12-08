@@ -1,0 +1,48 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "git-sandbox"
+  description: "Interactive Git exercises for Quarto: a real Git repository in the reader's browser."
+  site-url: https://jansim.github.io/quarto-git-sandbox/
+  repo-url: https://github.com/jansim/quarto-git-sandbox
+  repo-actions: [issue]
+  navbar:
+    left:
+      - href: index.qmd
+        text: Get started
+      - href: scene.qmd
+        text: Setting the scene
+      - href: tasks.qmd
+        text: Tasks
+      - href: remotes.qmd
+        text: Remotes
+      - href: layout.qmd
+        text: Layout
+      - href: slides.qmd
+        text: reveal.js
+      - href: reference.qmd
+        text: Reference
+    right:
+      - icon: github
+        href: https://github.com/jansim/quarto-git-sandbox
+        aria-label: GitHub repository
+  page-footer:
+    center: "MIT licensed · [Source and issues on GitHub](https://github.com/jansim/quarto-git-sandbox)"
+
+# show-source puts the block that made each box right under it.
+filters:
+  - _filters/show-source.lua
+  - git-sandbox
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    css: styles.css
+    toc: true
+    toc-depth: 2
+    toc-title: "On this page"
+    code-copy: true

@@ -1,0 +1,65 @@
+---
+title: "Layout"
+description: "Show or hide parts of a box, and share one repository between boxes."
+---
+
+```yaml
+tree-view: toggle   # toggle (default), true, false, remote
+editor: true        # false removes the Editor tab
+panels: toggle      # toggle (default), true, false
+panel-tabs: [files, changes, history, remote]
+```
+
+## The commit tree
+
+`tree-view: true` opens a tree beside the box (it widens into the margin,
+or drops below on narrow screens). Commits are `C0`, `C1`, …; `main*` marks
+`HEAD`. `toggle` keeps it behind a header button.
+
+```git-sandbox
+id: tree-flow
+title: Branch, commit, merge
+prompt: "~/sales-analysis $"
+tree-view: true
+seed: |
+  git init
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  echo "sales <- read_csv('sales.csv')" > load.R
+  git add .
+  git commit -m "Load the sales data"
+tasks:
+  - text: Switch to a new branch `report`
+    when: on report
+  - text: Commit on `report`
+    when: commits on report >= 3
+  - text: Merge `report` into `main`
+    when: on main and merged report into main
+```
+
+## Terminal only
+
+```git-sandbox
+id: bare-terminal
+title: Just a terminal
+editor: false
+panels: false
+tree-view: false
+hints: [git init, 'echo "hello" > hello.txt', git status]
+```
+
+## Two boxes, one repository
+
+`share: <id>` shows another box's repository with its own title, tasks and
+layout, and no `seed`. This box shares `tree-flow` above.
+
+```git-sandbox
+id: tree-flow-view
+share: tree-flow
+title: The same repository
+panel-tabs: [history]
+tasks:
+  - text: Delete the merged `report` branch
+    when: merged report into main and not branch report
+```

@@ -10,7 +10,7 @@
 # 5. test-errors   bad options and bad conditions produce visible messages
 # 6. test-embed    the same widget on a plain HTML page, no Quarto
 # 7. test-rendered the extension's real rendered output, driven end to end
-# 8. test-revealjs  the same inside a reveal.js deck, views shared across slides
+# 8. test-revealjs  the docs site's reveal.js deck, views shared across slides
 # 9. test-realgit  the sandbox's terminal output against the real git binary's
 
 set -uo pipefail
@@ -35,17 +35,21 @@ node tests/test-errors.js | tail -8 || fail=1
 step "test-embed (standalone HTML page)"
 node tests/test-embed.js | tail -4 || fail=1
 
-step "rendering example.qmd"
-quarto render example.qmd --quiet || fail=1
+# The fixture is rendered beside a copy of the extension, outside any project.
+step "rendering tests/fixtures/guide.qmd"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp -r _extensions tests/fixtures/guide.qmd "$work"/
+(cd "$work" && quarto render guide.qmd --quiet) || fail=1
 
 step "test-rendered (end to end, real output)"
-node tests/test-rendered.js example.html 2>/dev/null | tail -12 || fail=1
+node tests/test-rendered.js "$work/guide.html" 2>/dev/null | tail -12 || fail=1
 
-step "rendering example-revealjs.qmd"
-quarto render example-revealjs.qmd --quiet || fail=1
+step "rendering the documentation site (docs/)"
+quarto render docs --quiet || fail=1
 
 step "test-revealjs (boxes on slides)"
-node tests/test-revealjs.js example-revealjs.html 2>/dev/null | tail -8 || fail=1
+node tests/test-revealjs.js docs/_site/deck.html 2>/dev/null | tail -8 || fail=1
 
 step "test-realgit (output compared with real git)"
 # no tail: on failure every mismatch should reach the CI log

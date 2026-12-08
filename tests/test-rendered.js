@@ -1,7 +1,7 @@
-/* End-to-end: load the RENDERED example.html (the author's guide) in jsdom,
+/* End-to-end: load the RENDERED tests/fixtures/guide.qmd in jsdom,
    execute its real inlined scripts, and drive all seven demo boxes to
    completion.
-   Run: node test-rendered.js ../example.html */
+   Run: ./tests/run.sh, which renders it first */
 const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -9,7 +9,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 // a path given on the command line is relative to where you ran node from
 const target = process.argv[2]
   ? path.resolve(process.cwd(), process.argv[2])
-  : path.resolve(__dirname, '..', 'example.html');
+  : path.resolve(__dirname, '..', 'guide.html');
 const html = fs.readFileSync(target, 'utf8');
 
 const consoleErrors = [];
@@ -355,7 +355,6 @@ function outText(win, hostId) {
   check('no page script errors', consoleErrors.length === 0, consoleErrors.join('\n     '));
   check('the guide links to the repository',
     !!win.document.querySelector('a[href="https://github.com/jansim/quarto-git-sandbox"]'));
-  check('the guide links to the reveal.js deck', !!win.document.querySelector('a[href="example-revealjs.html"]'));
   check('guide title present', /Interactive Git exercises/.test(win.document.title), win.document.title);
   check('copyable block source is shown on the page',
     /```git-sandbox/.test(win.document.body.textContent));

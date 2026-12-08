@@ -1,0 +1,92 @@
+---
+title: "Remotes"
+description: "Push, fetch, pull and clone against a remote inside the page."
+---
+
+`git remote add origin <url>` creates a mock remote in the page (any URL,
+no network) and adds a **Remote** panel. Push, fetch and pull behave as in
+git, including the `(fetch first)` rejection when the remote is ahead.
+
+## Remote ahead of local
+
+Push in the seed, then `rewind 1`: the commit stays only on the remote.
+
+```git-sandbox
+id: remote-flow
+title: Pull, work, push
+prompt: "~/sales-analysis $"
+panel-tabs: [remote, files, changes, history]
+seed: |
+  git init
+  git remote add origin https://github.com/acme/sales-analysis
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git push -u origin main
+  echo "arima(sales)" > forecast.R
+  git add .
+  git commit -m "Add a first forecast model"
+  git push
+  rewind 1
+tasks:
+  - text: Fetch with `git fetch`
+    when: ran /^\s*git\s+fetch\s*$/
+  - text: Pull the new commit with `git pull`
+    when: commits on main >= 2
+  - text: Commit something and `git push` it
+    when: commits on main >= 3 and pushed
+```
+
+## Starting from `git clone`
+
+Build the remote, then `rm -rf .git *`. Check for the clone with `repo`
+(`remote` is already true).
+
+```git-sandbox
+id: clone
+title: Clone a project
+prompt: "~/sales-analysis $"
+hints: [git clone https://github.com/acme/sales-analysis]
+seed: |
+  git init
+  git remote add origin https://github.com/acme/sales-analysis
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git push -u origin main
+  rm -rf .git *
+tasks:
+  - text: Clone the project
+    when: repo
+```
+
+## Two computers, one remote
+
+`devices` gives two repositories sharing one remote; a button switches
+between them. In the seed, `device 2` runs the following lines on the
+second computer. Tasks tick on either computer. `tree-view: remote` shows
+all three trees in a side card.
+
+```git-sandbox
+id: two-computers
+title: Pull in Gitta's work
+prompt: "~/sales-analysis $"
+devices: [Your computer, Gitta's computer]
+tree-view: remote
+seed: |
+  git init
+  git remote add origin https://github.com/acme/sales-analysis
+  echo "# Sales analysis" > README.md
+  git add .
+  git commit -m "Add the project README"
+  git push -u origin main
+  device 2
+  git clone https://github.com/acme/sales-analysis
+  echo "arima(sales)" > forecast.R
+  git add .
+  git commit -m "Add a first forecast"
+  git push
+tasks:
+  - text: Pull Gitta's commit
+    when: merged origin/main into main
+```

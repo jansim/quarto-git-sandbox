@@ -1,5 +1,5 @@
-# Publishes example.qmd to GitHub Pages as a live demo, so people can try the
-# exercises before installing anything.
+# Publishes the documentation site in docs/ to GitHub Pages, so people can
+# try the exercises before installing anything.
 #
 # One-time setup: repository Settings → Pages → Source: "GitHub Actions".
 name: demo
@@ -31,24 +31,16 @@ jobs:
         with:
           version: 1.6.43
 
-      # The guide is the site's front page and is also published under its
-      # own name, which is what the reveal.js deck links back to.
-      - name: Render the demo
-        run: |
-          quarto render example.qmd
-          quarto render example-revealjs.qmd
+      # docs/_extensions is a symlink to the extension at the top of the
+      # repository, so the site always documents the code beside it.
+      - name: Render the documentation
+        run: quarto render docs
 
       - uses: actions/configure-pages@v5
 
-      - name: Collect the site
-        run: |
-          mkdir -p _site
-          cp example.html _site/index.html
-          mv example.html example-revealjs.html _site/
-
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: docs/_site
 
   deploy:
     needs: build
