@@ -424,9 +424,12 @@ tasks:
 ### Two boxes, one repository
 
 `share: <id>` turns a box into a second view of another box's repository.
-The files and history are shared, but each box has its own title, tasks and
-layout. This box shares `tree-flow` above, so work done in one appears in
-the other.
+The files and history are shared, but each box has its own title, intro,
+hints, tasks and done-note. The layout (`prompt`, `tree-view`, `editor`,
+`panels` and `panel-tabs`) is taken from the box it shares, and anything the
+view sets itself wins. This box shares `tree-flow` above, so work done in
+one appears in the other. It gets the prompt and the open commit tree from
+`tree-flow`, but sets its own `panel-tabs`.
 
 ```git-sandbox
 id: tree-flow-view

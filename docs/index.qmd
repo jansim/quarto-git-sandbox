@@ -120,7 +120,7 @@ All options are optional.
 | `editor` | `false` removes the Editor tab. |
 | `panels` | Panels below the terminal: `toggle` (default), `true`, `false`. |
 | `panel-tabs` | Which panels, in order: `files`, `changes`, `history`, `remote`. |
-| `share` | `id` of another box whose repository this box shows. [More](layout.qmd#two-boxes-one-repository) |
+| `share` | `id` of another box whose repository this box shows; its layout options are used unless set here. [More](layout.qmd#two-boxes-one-repository) |
 | `devices` | Two computers on one remote: `true` or two names. [More](remotes.qmd#two-computers-one-remote) |
 | `script` | Commands to play back step by step. [More](slides.qmd) |
 

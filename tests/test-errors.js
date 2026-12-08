@@ -141,6 +141,39 @@ function render(fixture) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 
+  /* ---------- a view takes its layout from the exercise it shares ---------- */
+  {
+    const { html } = render('share-layout.qmd');
+    const config = (id) => {
+      const m = html.match(new RegExp('push\\(\\["#gs-' + id + '",(\\{.*?\\})\\]\\);</script>'));
+      return m ? JSON.parse(m[1]) : null;
+    };
+    const cls = (id) => ((html.match(new RegExp('<div class="([^"]*)" id="gs-' + id + '"')) || [])[1] || '');
+    const early = config('early-view'), over = config('override-view'), chain = config('chained-view');
+    check('share-layout renders without a config error', !/gs-config-error/.test(html));
+    check('a view before its origin takes the origin\'s layout',
+      early && early.prompt === '~/sales $' && early.treeView === true && early.editor === false &&
+      JSON.stringify(early.panelTabs) === '["files","history"]', JSON.stringify(early));
+    check('and widens for the tree like its origin',
+      /column-page-right/.test(cls('early-view')), cls('early-view'));
+    check('a view does not take the hints, title or seed',
+      early && early.hints.length === 0 && early.title !== config('origin').title && !early.seed,
+      JSON.stringify(early));
+    check('what a view sets itself wins',
+      over && over.treeView === false && JSON.stringify(over.panelTabs) === '["history"]' &&
+      over.prompt === '~/sales $' && over.editor === false, JSON.stringify(over));
+    check('a view that sets tree-view: false does not widen', !/column-page-right/.test(cls('override-view')));
+    check('a view of a view takes from the view',
+      chain && chain.treeView === false && JSON.stringify(chain.panelTabs) === '["history"]' &&
+      chain.prompt === '~/sales $', JSON.stringify(chain));
+    check('and shares the repository of the exercise at the end of the chain',
+      chain && chain.share === 'gs-origin', JSON.stringify(chain));
+    check('a view of a box with tree-view: remote opens its tree beside it',
+      config('carded-view') && config('carded-view').treeView === true &&
+      /column-page-right/.test(cls('carded-view')), JSON.stringify(config('carded-view')));
+    check('no placeholders are left behind', !/gs-pending/.test(html));
+  }
+
   /* ----------- a box may have the same id as a heading ----------- */
   {
     // Pandoc gives the heading "Terminal only" and its section the id

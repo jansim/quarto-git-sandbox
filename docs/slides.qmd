@@ -34,7 +34,8 @@ script: |
 
 ## Same repository on a later slide
 
-`share` points a box at an earlier box's repository:
+`share` points a box at an earlier box's repository (and its prompt and
+layout, unless the box sets its own):
 
 ````markdown
 ## Make a first commit

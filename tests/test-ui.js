@@ -711,6 +711,30 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     check('a view keeps its own title', /Later slide/.test(bb.querySelector('.gs-eyebrow').textContent));
     check('a view keeps its own layout', !!bb.querySelector('.gs-tree:not([hidden])') && !ba.querySelector('.gs-tree:not([hidden])'));
 
+    // what a view leaves unset it takes from the exercise it shares
+    const bi = add('inherit-a'), bj = add('inherit-b');
+    const I = win.GitSandboxUI.mount('#inherit-a', {
+      prompt: '~/sales $', editor: false, panelTabs: ['files', 'history'], hints: ['git status']
+    });
+    const J = win.GitSandboxUI.mount('#inherit-b', { share: 'inherit-a', title: 'Same layout', panelTabs: ['history'] });
+    await I.ready; await J.ready;
+    const visibleTabs = (b) => Array.from(b.querySelectorAll('.gs-tab')).filter(t => !t.hidden).length;
+    check('a view takes the prompt of the exercise it shares',
+      /~\/sales/.test(bj.querySelector('.gs-prompt').textContent), bj.querySelector('.gs-prompt').textContent);
+    check('a view takes editor: false from the exercise it shares', !bj.querySelector('.gs-wtab'));
+    check('what a view sets itself wins', visibleTabs(bj) === 1 && visibleTabs(bi) === 2,
+      visibleTabs(bj) + ' ' + visibleTabs(bi));
+    const bk = add('carded-a'), bl = add('carded-b');
+    const K = win.GitSandboxUI.mount('#carded-a', { treeView: 'remote', seed: 'git init' });
+    const L = win.GitSandboxUI.mount('#carded-b', { share: 'carded-a' });
+    await K.ready; await L.ready;
+    check('a view of a box with its tree in a card opens the tree beside it',
+      !!bl.querySelector('.gs-tree:not([hidden])') && !bl.classList.contains('gs-world'));
+    check('and still shares its repository', K.sandbox === L.sandbox);
+    check('a view does not take the hints', bj.querySelectorAll('.gs-hint').length === 0 &&
+      bi.querySelectorAll('.gs-hint').length === 1,
+      bj.querySelectorAll('.gs-hint').length + ' ' + bi.querySelectorAll('.gs-hint').length);
+
     await A.run('echo two > b.txt');
     await A.run('git add .');
     await A.run('git commit -m two');

@@ -51,8 +51,11 @@ hints: [git init, 'echo "hello" > hello.txt', git status]
 
 ## Two boxes, one repository
 
-`share: <id>` shows another box's repository with its own title, tasks and
-layout, and no `seed`. This box shares `tree-flow` above.
+`share: <id>` shows another box's repository, with no `seed` of its own.
+Title, intro, hints, tasks and done-note are its own. `prompt`, `tree-view`,
+`editor`, `panels` and `panel-tabs` come from the shared box unless set
+here. This box shares `tree-flow` above, so it opens the tree too, but
+shows only History.
 
 ```git-sandbox
 id: tree-flow-view

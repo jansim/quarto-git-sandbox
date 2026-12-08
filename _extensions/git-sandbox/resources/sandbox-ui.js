@@ -811,6 +811,8 @@
     g = {
       sb: newSandbox(config),
       seed: null,
+      // the origin's own config, for views to take their layout from
+      origin: null,
       ready: Promise.resolve(),
       undo: [],
       members: [],
@@ -826,6 +828,25 @@
       git: root.git,
       displayDir: (config.prompt || '~/project').replace(/\s*\$\s*$/, '')
     }, extra));
+  }
+
+  // What a view takes from the exercise it shares when it does not set it
+  // itself: the layout, and where the repository lives. The Quarto filter
+  // has already done this for rendered pages; here it covers mount() called
+  // directly, for an origin mounted before its views. A tree in a card of
+  // its own (`tree-view: remote`) belongs to the origin's wrapper, so a
+  // view opens its tree beside the box instead.
+  var INHERITED = ['prompt', 'treeView', 'editor', 'panels', 'panelTabs'];
+  function inherit(config, from) {
+    if (!from) return config;
+    var out = {};
+    Object.keys(config).forEach(function (k) { out[k] = config[k]; });
+    INHERITED.forEach(function (k) {
+      if (out[k] === undefined || out[k] === null) {
+        if (from[k] !== undefined) out[k] = k === 'treeView' && from[k] === 'remote' ? true : from[k];
+      }
+    });
+    return out;
   }
 
   var anonCount = 0;
@@ -868,6 +889,8 @@
     // the second computer, like a view, never seeds: the first one's seed
     // sets up both
     var isOrigin = !shareKey && !(world && world.index);
+    if (isOrigin) group.origin = config;
+    else if (shareKey) config = inherit(config, group.origin);
     var sb = world ? group.sbs[world.index] : group.sb;
     var self = {};
     group.members.push(self);

@@ -309,11 +309,15 @@ function outText(win, hostId) {
 
     check('tree-flow widens into the right margin', host.classList.contains('column-page-right'));
     check('tree-flow has the commit tree pane', !!host.querySelector('.gs-tree .gs-tree-svg'));
+    // tree-flow-view shares tree-flow and so opens its tree too
+    const openTrees = Array.from(win.document.querySelectorAll('.gs-tree')).filter(t => !t.hidden)
+      .map(t => t.closest('.git-sandbox').id).sort();
     check('other boxes keep their commit tree closed',
-      Array.from(win.document.querySelectorAll('.gs-tree')).filter(t => !t.hidden).length === 1);
-    // all but tree-flow, whose tree is open, and two-computers, whose trees have a card
+      openTrees.join(' ') === 'gs-tree-flow gs-tree-flow-view', openTrees.join(' '));
+    // all but tree-flow and its view, whose trees are open, and two-computers,
+    // whose trees have a card
     check('other boxes offer the tree from a header button',
-      win.document.querySelectorAll('.gs-tree-btn').length === win.document.querySelectorAll('.git-sandbox').length - 2);
+      win.document.querySelectorAll('.gs-tree-btn').length === win.document.querySelectorAll('.git-sandbox').length - 3);
     check('tree-flow seed drawn as C0 and C1', names() === 'C0 C1', names());
 
     await type('git checkout -b report');
@@ -334,6 +338,12 @@ function outText(win, hostId) {
     const vtype = typer(win, view);
     const vgraph = () => win.document.querySelector('#' + view + ' .gs-graph').textContent;
     check('the shared view shows the work done above', /Start the report/.test(vgraph()), vgraph());
+    const vhost = win.document.querySelector('#' + view);
+    check('the shared view takes the tree from the box it shares',
+      vhost.classList.contains('column-page-right') && !!vhost.querySelector('.gs-tree:not([hidden]) .gs-tree-svg'));
+    check('the shared view takes the prompt from the box it shares',
+      /~\/sales-analysis/.test(vhost.querySelector('.gs-prompt').textContent),
+      vhost.querySelector('.gs-prompt').textContent);
     check('the shared view offers only History',
       Array.from(win.document.querySelectorAll('#' + view + ' .gs-tab')).filter(t => !t.hidden).length === 1);
     await vtype('git branch -d report');
