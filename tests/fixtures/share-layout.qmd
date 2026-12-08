@@ -1,0 +1,45 @@
+---
+title: "Views take their layout from the exercise they share"
+format: html
+filters:
+  - git-sandbox
+---
+
+A view that comes before the exercise it shares, with nothing of its own:
+it should still open the tree and use the prompt below.
+
+```git-sandbox
+id: early-view
+share: origin
+title: Before the origin
+```
+
+```git-sandbox
+id: origin
+title: The origin
+prompt: "~/sales $"
+tree-view: true
+editor: false
+panel-tabs: [files, history]
+hints: [git status]
+seed: |
+  git init
+```
+
+A view that sets some options itself: those win, the rest are taken.
+
+```git-sandbox
+id: override-view
+share: origin
+title: Overrides
+tree-view: false
+panel-tabs: [history]
+```
+
+A view of a view takes from the view, which took from the origin.
+
+```git-sandbox
+id: chained-view
+share: override-view
+title: Chained
+```

@@ -810,12 +810,31 @@
         displayDir: (config.prompt || '~/project').replace(/\s*\$\s*$/, '')
       }),
       seed: null,
+      // the origin's own config, for views to take their layout from
+      origin: null,
       ready: Promise.resolve(),
       undo: [],
       members: []
     };
     if (key) groups[key] = g;
     return g;
+  }
+
+  // What a view takes from the exercise it shares when it does not set it
+  // itself: the layout, and where the repository lives. The Quarto filter
+  // has already done this for rendered pages; here it covers mount() called
+  // directly, for an origin mounted before its views.
+  var INHERITED = ['prompt', 'treeView', 'editor', 'panels', 'panelTabs'];
+  function inherit(config, from) {
+    if (!from) return config;
+    var out = {};
+    Object.keys(config).forEach(function (k) { out[k] = config[k]; });
+    INHERITED.forEach(function (k) {
+      if (out[k] === undefined || out[k] === null) {
+        if (from[k] !== undefined) out[k] = from[k];
+      }
+    });
+    return out;
   }
 
   var anonCount = 0;
@@ -850,6 +869,8 @@
     var shareKey = config.share ? String(config.share) : null;
     var group = groupFor(shareKey || host.id || null, config);
     var isOrigin = !shareKey;
+    if (isOrigin) group.origin = config;
+    else config = inherit(config, group.origin);
     var sb = group.sb;
     var self = {};
     group.members.push(self);

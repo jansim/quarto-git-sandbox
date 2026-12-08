@@ -20,6 +20,16 @@ local seen_ids = {}
 -- `share:` targets, checked once the whole document has been read, since a
 -- view may come before the exercise it shares
 local shares = {}
+-- the config of every exercise rendered to HTML, by id: written out only
+-- once the whole document has been read, so a view can take its layout
+-- from the exercise it shares wherever that comes in the document
+local configs = {}
+
+-- What a view takes from the exercise it shares when it does not set it
+-- itself: how the box is laid out and where the repository lives. The
+-- exercise itself (title, intro, hints, tasks, done-note, script) is
+-- always the view's own.
+local INHERITED = { 'prompt', 'treeView', 'editor', 'panels', 'panelTabs' }
 
 ------------------------------------------------------------------ messages
 
@@ -146,7 +156,8 @@ local function build_config(cfg, problems)
 
   -- no title, no title: the header then holds just the tabs and buttons
   if cfg.title ~= nil and cfg.title ~= '' then out.title = markdown_inline(cfg.title) end
-  out.prompt = tostring(cfg.prompt or '~/project $')
+  -- left unset, the browser shows ~/project $ (or a view takes its origin's)
+  if cfg.prompt ~= nil and cfg.prompt ~= '' then out.prompt = tostring(cfg.prompt) end
   out.intro = text_lines(cfg.intro)
   out.hints = {}
   for _, h in ipairs(as_array(cfg.hints)) do out.hints[#out.hints + 1] = tostring(h) end
@@ -169,7 +180,8 @@ local function build_config(cfg, problems)
   end
 
   -- another view of an exercise's repository: same files and history, its
-  -- own title, tasks and layout
+  -- own title and tasks, and the layout of that exercise unless it sets
+  -- its own
   if cfg.share ~= nil and cfg.share ~= '' then
     out.share = slugify(cfg.share)
     if out.share == '' then
@@ -329,6 +341,15 @@ function CodeBlock(el)
 
   add_dependencies()
 
+  -- a stand-in, replaced by the box itself once the whole document has
+  -- been read (see Pandoc below)
+  configs[id] = config
+  return pandoc.Div({}, pandoc.Attr('', { 'gs-pending' }, { ['data-gs-id'] = id }))
+end
+
+-- The HTML for one exercise: its container, and the call that queues it to
+-- be mounted once the scripts have loaded.
+local function render_html(id, config)
   local json = quarto.json.encode(config)
   -- The tree pane needs room beside the box, so let the exercise run on
   -- into the right margin, as Quarto's own wide figures do.
@@ -355,13 +376,50 @@ function CodeBlock(el)
   })
 end
 
--- Runs after every block: a `share:` naming no exercise still works (the
--- view starts with an empty repository), but it is almost certainly a typo.
+-- A view's config with the layout options it leaves unset taken from the
+-- exercise it shares. That may itself be a view: then follow the chain,
+-- and share the repository of the exercise at its end.
+local function resolve(id, seen)
+  local config = configs[id]
+  if not config or not config.share or config.__resolved then return config end
+  seen = seen or {}
+  if seen[id] then
+    warn(('exercise "%s" is part of a circle of "share" options; drop "share" from ' ..
+      'the one that should hold the repository'):format(id))
+    return config
+  end
+  seen[id] = true
+  local from = resolve(config.share, seen)
+  if from then
+    for _, k in ipairs(INHERITED) do
+      if config[k] == nil then config[k] = from[k] end
+    end
+    -- the repository belongs to the exercise at the end of the chain
+    if from.share then config.share = from.share end
+  end
+  config.__resolved = true
+  return config
+end
+
+-- Runs after every block.
 function Pandoc(doc)
+  -- a `share:` naming no exercise still works (the view starts with an
+  -- empty repository), but it is almost certainly a typo
   for _, sh in ipairs(shares) do
     if not seen_ids[sh.to] then
       warn(('exercise "%s" shares "%s", but no exercise has that id'):format(sh.from, sh.to))
     end
   end
-  return nil
+
+  if next(configs) == nil then return nil end
+  for id in pairs(configs) do resolve(id) end
+  for _, config in pairs(configs) do config.__resolved = nil end
+  return doc:walk({
+    Div = function(div)
+      if not div.classes:includes('gs-pending') then return nil end
+      local id = div.attributes['data-gs-id']
+      if not configs[id] then return nil end
+      return render_html(id, configs[id])
+    end
+  })
 end
