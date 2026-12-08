@@ -1064,6 +1064,34 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     await tr('echo r2 > r2.txt');
     await tr('git add .');
     await tr('git commit -m "report work"');
+    {
+      // the staging diagram's History column, against the commit tree
+      g = await graph();
+      const tip = g.commits.find(c => c.oid === g.headOid);
+      const hex = (v) => {
+        const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(v || '');
+        return m ? '#' + m.slice(1).map(n => (+n).toString(16).padStart(2, '0')).join('') : String(v).toLowerCase();
+      };
+      const treeStroke = (oid) => nodeOf(oid).querySelector('circle').getAttribute('stroke').toLowerCase();
+      const repoChip = box2.querySelector('.gs-chip-repo');
+      check('the count is of the checked-out branch, not the repository',
+        g.commits.length === 4 && /3 commits\s*report/.test(repoChip.textContent), repoChip.textContent);
+      check('report and main have colours of their own in the tree', treeStroke(tip.oid) !== treeStroke(c0.oid));
+      const dots = Array.from(box2.querySelectorAll('.gs-mini-c')).map(m =>
+        [m.getAttribute('data-oid'), hex(m.querySelector('.gs-mini-dot').style.borderColor)]);
+      check('the History column colours each commit as the tree does',
+        dots.length === 3 && dots.every(([oid, c]) => c === treeStroke(oid)), JSON.stringify(dots));
+      check('the count chip is outlined in the branch colour',
+        repoChip.style.boxShadow.toLowerCase().indexOf(treeStroke(tip.oid)) >= 0 ||
+        hex((/rgb\([^)]*\)/.exec(repoChip.style.boxShadow) || [''])[0]) === treeStroke(tip.oid), repoChip.style.boxShadow);
+      const graphStrokes = Array.from(box2.querySelectorAll('.gs-graph circle')).map(c => c.getAttribute('stroke').toLowerCase());
+      check('the History graph colours commits as the tree does',
+        graphStrokes.length === 4 && g.commits.every((c, i) => graphStrokes[i] === treeStroke(c.oid)),
+        JSON.stringify(graphStrokes));
+      await tr('git checkout main');
+      check('checking out main counts main\'s commits', /3 commits\s*main/.test(box2.querySelector('.gs-chip-repo').textContent),
+        box2.querySelector('.gs-chip-repo').textContent);
+    }
     await tr('git checkout main');
     await tr('git merge report');
     g = await graph();

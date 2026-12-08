@@ -11,6 +11,8 @@
    pane; it lets learners see what a command did rather than diff two
    pictures in their head.
 
+   createNaming() keeps the commit names and branch colours; pass one to
+   createTreeView(svg, naming) to share them with other panels.
    createTreeView(svg) returns { update(graph, instant), reset(),
    redraw(), snapshot(), restore(snap), labelOf(oid) }. update takes the
    graph from sandbox.graphModel() and returns the layout it drew: commit
@@ -55,42 +57,34 @@
 
   function refWidth(text) { return Math.round(text.length * CHAR_W + 16); }
 
-  function createTreeView(svg) {
-    var doc = svg.ownerDocument;
-    var win = doc.defaultView || {};
+  /* ----------------------------- naming ----------------------------- */
 
-    function make(tag, attrs, parent) {
-      var n = doc.createElementNS(NS, tag);
-      Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
-      if (parent) parent.appendChild(n);
-      return n;
-    }
-
-    /* ---------------------------- naming ---------------------------- */
-
-    // oid -> { n, color }. Names are handed out once and kept, so C3 stays
-    // C3 however the tree is rearranged; undo and reset rewind them along
-    // with the repository through snapshot()/restore().
-    var names = {};
+  // Commit names (C0, C1, …) and colours, shared by every panel of one
+  // exercise so a branch and its commits look the same everywhere: the
+  // commit tree, the History graph and the staging diagram's History
+  // column. A branch gets the next palette colour the first time it is
+  // seen and keeps it; a commit takes the colour of the branch it was made
+  // on. Names are handed out once and kept, so C3 stays C3 however the
+  // tree is rearranged; undo and reset rewind them along with the
+  // repository through snapshot()/restore()/reset().
+  function createNaming() {
+    var names = {};       // oid -> { n, color }
     var nextN = 0;
     var branchColors = {};
     var nextColor = 0;
 
-    function colorFor(branch) {
-      if (branch == null) return DETACHED;
-      if (!(branch in branchColors)) branchColors[branch] = nextColor++ % COLORS.length;
-      return COLORS[branchColors[branch]];
+    function branch(name) {
+      if (name == null) return DETACHED;
+      if (!(name in branchColors)) branchColors[name] = nextColor++ % COLORS.length;
+      return COLORS[branchColors[name]];
     }
 
-    // A commit takes the colour of the branch it was made on. For commits
-    // that arrive in bulk (the seed, a fetch) that is the first ref that can
-    // reach them, trying the checked-out branch first.
-    function nameNewCommits(graph) {
-      var fresh = graph.commits.filter(function (c) { return !(c.oid in names); });
-      if (!fresh.length) return;
+    // Which branch each commit belongs to: the first ref that can reach it,
+    // trying the checked-out branch first, then local branches by name,
+    // then remote-tracking ones (as the branch they track).
+    function owners(graph) {
       var byOid = {};
       graph.commits.forEach(function (c) { byOid[c.oid] = c; });
-
       var tips = [];
       if (graph.head) tips.push({ branch: graph.head, oid: graph.headOid });
       else if (graph.headOid) tips.push({ branch: null, oid: graph.headOid });
@@ -105,7 +99,6 @@
       others.forEach(function (r) {
         tips.push({ branch: r.remote ? r.name.replace(/^origin\//, '') : r.name, oid: r.oid });
       });
-
       var owner = {};
       tips.forEach(function (t) {
         var stack = [t.oid], seen = {};
@@ -117,14 +110,70 @@
           byOid[oid].parents.forEach(function (p) { stack.push(p); });
         }
       });
+      return owner;
+    }
 
+    // Name the commits seen for the first time. For commits that arrive in
+    // bulk (the seed, a fetch) the colour is that of their owning branch.
+    function name(graph) {
+      if (!graph.commits.some(function (c) { return !(c.oid in names); })) return;
+      var owner = owners(graph);
       // graph.commits is children first; name oldest first so C0 is the root
       for (var i = graph.commits.length - 1; i >= 0; i--) {
         var c = graph.commits[i];
         if (c.oid in names) continue;
-        names[c.oid] = { n: nextN++, color: colorFor(c.oid in owner ? owner[c.oid] : graph.head) };
+        names[c.oid] = { n: nextN++, color: branch(c.oid in owner ? owner[c.oid] : graph.head) };
       }
     }
+
+    // Set `color` on every commit of `graph` and on its local branch refs,
+    // as the commit tree draws them. Commits without a name (a remote's
+    // own history, not fetched yet) take their owning branch's colour.
+    function paint(graph) {
+      var owner = null;
+      graph.commits.forEach(function (c) {
+        if (names[c.oid]) c.color = names[c.oid].color;
+        else {
+          owner = owner || owners(graph);
+          c.color = branch(c.oid in owner ? owner[c.oid] : graph.head);
+        }
+        (c.refs || []).forEach(function (r) { if (!r.remote) r.color = branch(r.name); });
+      });
+      return graph;
+    }
+
+    return {
+      name: name,
+      paint: paint,
+      branch: branch,
+      names: function () { return names; },
+      reset: function () { names = {}; nextN = 0; branchColors = {}; nextColor = 0; },
+      snapshot: function () {
+        return { names: Object.assign({}, names), nextN: nextN,
+                 branchColors: Object.assign({}, branchColors), nextColor: nextColor };
+      },
+      restore: function (s) {
+        names = Object.assign({}, s.names); nextN = s.nextN;
+        branchColors = Object.assign({}, s.branchColors); nextColor = s.nextColor;
+      }
+    };
+  }
+
+  function createTreeView(svg, sharedNaming) {
+    var doc = svg.ownerDocument;
+    var win = doc.defaultView || {};
+
+    function make(tag, attrs, parent) {
+      var n = doc.createElementNS(NS, tag);
+      Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      if (parent) parent.appendChild(n);
+      return n;
+    }
+
+    var naming = sharedNaming || createNaming();
+    var colorFor = naming.branch;
+    // read through each time: undo and reset may swap the naming's table
+    function names() { return naming.names(); }
 
     /* ---------------------------- layout ---------------------------- */
 
@@ -147,7 +196,7 @@
         var first = c.parents.filter(function (p) { return p in present; })[0];
         if (first) kids[first].push(c.oid); else roots.push(c.oid);
       }
-      var byN = function (a, b) { return names[a].n - names[b].n; };
+      var byN = function (a, b) { return names()[a].n - names()[b].n; };
       roots.sort(byN);
       Object.keys(kids).forEach(function (k) { kids[k].sort(byN); });
 
@@ -257,7 +306,7 @@
     }
 
     function newNode(oid, c) {
-      var nm = names[oid];
+      var nm = names()[oid];
       var g = make('g', { 'class': 'gs-tree-node', 'data-oid': oid }, nodeLayer);
       var title = make('title', {}, g);
       title.textContent = 'C' + nm.n + ' ' + c.short + ': ' + c.message;
@@ -351,7 +400,7 @@
     function update(graph, instant) {
       lastGraph = graph;
       instant = instant || !animated();
-      nameNewCommits(graph);
+      naming.name(graph);
       // the scroll box's width: the svg's own is whatever it was last drawn at
       var width = (svg.parentNode && svg.parentNode.clientWidth) || 300;
       var lay = layout(graph, width);
@@ -411,7 +460,7 @@
             edges[key] = { child: c.oid, parent: p, path: make('path', { 'class': 'gs-tree-edge', fill: 'none' }, edgeLayer) };
           }
           edges[key].dying = false;
-          edges[key].path.setAttribute('stroke', names[c.oid].color);
+          edges[key].path.setAttribute('stroke', names()[c.oid].color);
         });
       });
       Object.keys(edges).forEach(function (k) { if (!wanted[k]) edges[k].dying = true; });
@@ -441,7 +490,7 @@
       // Screen readers get the tree in words: what each branch points at.
       var heads = Object.keys(lay.refs).map(function (k) {
         var r = lay.refs[k];
-        return r.text + ' at C' + names[r.oid].n;
+        return r.text + ' at C' + names()[r.oid].n;
       });
       svg.setAttribute('aria-label', graph.commits.length
         ? 'Commit tree, ' + graph.commits.length + ' commit' + (graph.commits.length === 1 ? '' : 's') +
@@ -466,23 +515,17 @@
       update: update,
       // forget every name, as a fresh repository would
       reset: function () {
-        names = {}; nextN = 0; branchColors = {}; nextColor = 0;
+        naming.reset();
         clear();
       },
       // redraw the last graph at the pane's current width, without motion
       redraw: function () { if (lastGraph) update(lastGraph, true); },
-      snapshot: function () {
-        return { names: Object.assign({}, names), nextN: nextN,
-                 branchColors: Object.assign({}, branchColors), nextColor: nextColor };
-      },
-      restore: function (s) {
-        names = Object.assign({}, s.names); nextN = s.nextN;
-        branchColors = Object.assign({}, s.branchColors); nextColor = s.nextColor;
-      },
-      labelOf: function (oid) { return names[oid] ? 'C' + names[oid].n : null; }
+      snapshot: naming.snapshot,
+      restore: naming.restore,
+      labelOf: function (oid) { return names()[oid] ? 'C' + names()[oid].n : null; }
     };
   }
 
   // tint is shared with the History graph, so both panels draw alike
-  return { createTreeView: createTreeView, tint: tint, COLORS: COLORS };
+  return { createTreeView: createTreeView, createNaming: createNaming, tint: tint, COLORS: COLORS };
 });
