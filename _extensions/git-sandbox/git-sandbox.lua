@@ -414,14 +414,10 @@ local function resolve(id, seen)
   end
   seen[id] = true
   local from = resolve(config.share, seen)
-  local cfg_tree = config.treeView
   if from then
     for _, k in ipairs(INHERITED) do
       if config[k] == nil then config[k] = from[k] end
     end
-    -- a tree in a card of its own belongs to the shared box's wrapper,
-    -- which a view does not have: an inherited one opens beside the view
-    if cfg_tree == nil and config.treeView == 'remote' then config.treeView = true end
     -- the repository belongs to the exercise at the end of the chain
     if from.share then config.share = from.share end
   end

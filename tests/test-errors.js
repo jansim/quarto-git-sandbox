@@ -168,8 +168,8 @@ function render(fixture) {
       chain.prompt === '~/sales $', JSON.stringify(chain));
     check('and shares the repository of the exercise at the end of the chain',
       chain && chain.share === 'gs-origin', JSON.stringify(chain));
-    check('a view of a box with tree-view: remote opens its tree beside it',
-      config('carded-view') && config('carded-view').treeView === true &&
+    check('a view of a box with tree-view: remote takes its tree card too',
+      config('carded-view') && config('carded-view').treeView === 'remote' &&
       /column-page-right/.test(cls('carded-view')), JSON.stringify(config('carded-view')));
     check('no placeholders are left behind', !/gs-pending/.test(html));
   }
