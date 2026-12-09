@@ -1247,6 +1247,10 @@
   gap: 40px;
   transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
 }
+/* With one computer (`tree-view: remote`) its box takes the whole column.
+   Left to size itself, a flex item shrinks to its content, and a box with
+   no intro, tasks or panels would shrink to its header's width. */
+.gs-world-track > .gs-device { flex: 1 1 auto; min-width: 0; }
 .gs-multi .gs-world-track { width: calc(200% + 40px); }
 .gs-multi .gs-device {
   flex: 0 0 calc(50% - 20px);
@@ -1488,6 +1492,9 @@
    so the terminal may get a little shorter before the views below spill */
 .reveal .gs-laptop > .gs { margin: 0; }
 .reveal .gs-laptop > .gs-fill .gs-term-wrap { min-height: 140px; }
+/* the commit trees' card ends level with the box beside it, which has no
+   bottom margin on a slide */
+.reveal .gs-world .gs.gs-world-tree { margin-bottom: 0; }
 
 @media print {
   .gs-term-wrap, .gs-viz { break-inside: avoid; }
