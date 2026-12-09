@@ -833,18 +833,15 @@
   // What a view takes from the exercise it shares when it does not set it
   // itself: the layout, and where the repository lives. The Quarto filter
   // has already done this for rendered pages; here it covers mount() called
-  // directly, for an origin mounted before its views. A tree in a card of
-  // its own (`tree-view: remote`) belongs to the origin's wrapper, so a
-  // view opens its tree beside the box instead.
+  // directly, for an origin mounted before its views. A view of a box
+  // with its tree in a card (`tree-view: remote`) gets a card of its own.
   var INHERITED = ['prompt', 'treeView', 'editor', 'panels', 'panelTabs'];
   function inherit(config, from) {
     if (!from) return config;
     var out = {};
     Object.keys(config).forEach(function (k) { out[k] = config[k]; });
     INHERITED.forEach(function (k) {
-      if (out[k] === undefined || out[k] === null) {
-        if (from[k] !== undefined) out[k] = k === 'treeView' && from[k] === 'remote' ? true : from[k];
-      }
+      if ((out[k] === undefined || out[k] === null) && from[k] !== undefined) out[k] = from[k];
     });
     return out;
   }
@@ -857,6 +854,11 @@
     // two computers, or a commit tree of its own beside the box: the box
     // (or both) are mounted inside a wrapper that holds the rest
     var world = config._world;
+    // `share: <id>` makes this box another view of exercise <id>'s
+    // repository: its own title, tasks, terminal and layout, the same files
+    // and history.
+    var shareKey = config.share ? String(config.share) : null;
+    if (shareKey && !world) config = inherit(config, groups[shareKey] && groups[shareKey].origin);
     if (!world && (config.devices || config.treeView === 'remote') && root.git && root.Buffer) {
       return mountWorld(host, config);
     }
@@ -881,17 +883,15 @@
       return null;
     }
 
-    // `share: <id>` makes this box another view of exercise <id>'s
-    // repository: its own title, tasks, terminal and layout, the same files
-    // and history.
-    var shareKey = config.share ? String(config.share) : null;
-    var group = world ? world.group : groupFor(shareKey || host.id || null, config);
+    // a computer of two (`devices`) belongs to its world's group; a view
+    // with its tree in a card of its own still belongs to the one it shares
+    var devGroup = world && world.group;
+    var group = devGroup || groupFor(shareKey || host.id || null, config);
     // the second computer, like a view, never seeds: the first one's seed
     // sets up both
     var isOrigin = !shareKey && !(world && world.index);
     if (isOrigin) group.origin = config;
-    else if (shareKey) config = inherit(config, group.origin);
-    var sb = world ? group.sbs[world.index] : group.sb;
+    var sb = devGroup ? group.sbs[world.index] : group.sb;
     var self = {};
     group.members.push(self);
     var history = [];
@@ -900,7 +900,7 @@
     function setBusy(on) { busy = on; input.disabled = on; }
     // two computers share one checklist: a task ticks when its condition
     // holds on either
-    var tasks = world ? group.tasks : normaliseTasks(config.tasks);
+    var tasks = devGroup ? group.tasks : normaliseTasks(config.tasks);
     var seed = normaliseSeed(config.seed);
     // only the origin seeds a shared repository; a view that mounts before
     // its origin starts empty and catches up when the origin arrives
@@ -1110,7 +1110,7 @@
     var treeScroll = treeSvg && treeSvg.parentNode;
     // commit names and branch colours, shared by the tree and every graph,
     // and by both computers, so a commit is C1 wherever it is
-    var naming = world ? group.naming : root.GitSandboxTree.createNaming();
+    var naming = world ? world.naming : root.GitSandboxTree.createNaming();
     var tree = treeSvg ? root.GitSandboxTree.createTreeView(treeSvg, naming) : null;
     // the first drawing after a reset appears at once; later ones animate
     var treeInstant = true;
@@ -1176,7 +1176,7 @@
       if (!canUndo()) {
         echo(promptText(), 'undo');
         writeText(!undoStack.length ? 'Nothing to undo.'
-          : 'The last change was made ' + (world ? 'on the other computer' : 'in another view of this repository') +
+          : 'The last change was made ' + (devGroup ? 'on the other computer' : 'in another view of this repository') +
             '. Undo it there.');
         return;
       }
@@ -2306,6 +2306,7 @@
       if (!follow) {
         naming.reset();
         if (tree) { tree.reset(); treeInstant = true; }
+        if (world && world.reset) world.reset();
       }
       openCommits = {};
       commitInfo = {};
@@ -2328,7 +2329,7 @@
       if (follow) writeText(follow);
       await refresh();
       if (keep) return;
-      if (world && !initial) {
+      if (devGroup && !initial) {
         group.members.forEach(function (m) {
           if (m !== self) m.follow('{y}Everything was reset from the other computer.{/}');
         });
@@ -2649,23 +2650,28 @@
     var multi = names.length > 1;
     var treeOn = config.treeView === 'remote';
     var T = root.GitSandboxTree;
-
-    var group = groupFor(host.id || null, config);
-    group.naming = T.createNaming();
-    group.tasks = normaliseTasks(config.tasks);
-    group.sbs = multi ? [group.sb, newSandbox(config, { dir: '/project-2', world: group.sb.world })] : [group.sb];
-    // The first computer owns the store: its reset wipes both, then the seed
-    // sets both up again. Every tree starts afresh with it, not only the
-    // resetting computer's.
+    // commit names and branch colours, shared by every tree in the card
+    var naming = T.createNaming();
     var trees = [];
-    group.reset = function () {
-      trees.forEach(function (t) { if (t) t.reset(); });
-      remoteInstant = true;
-      return group.sb.reset(async function (sb) {
-        if (multi) await group.sbs[1].reset();
-        if (group.seed) await group.seed(sb, multi && group.sbs);
-      });
-    };
+
+    // A view (`share`, one computer) takes its repository from the box it
+    // shares: the wrapper only holds the card its trees are drawn in.
+    var group = config.share && !multi ? null : groupFor(host.id || null, config);
+    if (group) {
+      group.tasks = normaliseTasks(config.tasks);
+      group.sbs = multi ? [group.sb, newSandbox(config, { dir: '/project-2', world: group.sb.world })] : [group.sb];
+      // The first computer owns the store: its reset wipes both, then the seed
+      // sets both up again. Every tree starts afresh with it, not only the
+      // resetting computer's.
+      group.reset = function () {
+        trees.forEach(function (t) { if (t) t.reset(); });
+        remoteInstant = true;
+        return group.sb.reset(async function (sb) {
+          if (multi) await group.sbs[1].reset();
+          if (group.seed) await group.seed(sb, multi && group.sbs);
+        });
+      };
+    }
 
     function treeSection(cls, head) {
       return '<div class="gs-wt ' + cls + '"><div class="gs-wt-head">' + head + '</div>' +
@@ -2708,7 +2714,7 @@
     var devices = [].slice.call(host.querySelectorAll('.gs-device'));
     var sections = [].slice.call(host.querySelectorAll('.gs-wt-device'));
     var remoteSec = host.querySelector('.gs-wt-remote');
-    var remoteTree = remoteSec ? T.createTreeView(remoteSec.querySelector('.gs-tree-svg'), group.naming) : null;
+    var remoteTree = remoteSec ? T.createTreeView(remoteSec.querySelector('.gs-tree-svg'), naming) : null;
     var remoteInstant = true;
     if (remoteSec) remoteSec.hidden = true;
 
@@ -2738,7 +2744,10 @@
         // the intro, script and seed belong to the first computer
         i ? { intro: null, script: null, seed: null } : {},
         { devices: null, _world: {
-          group: group, index: i, drawRemote: drawRemote,
+          group: group, index: i, naming: naming, drawRemote: drawRemote,
+          // a view's Reset restarts the shared repository, whose own
+          // wrapper (if any) knows nothing of this card
+          reset: group ? null : function () { if (remoteTree) remoteTree.reset(); remoteInstant = true; },
           treeSvg: sections[i] ? sections[i].querySelector('.gs-tree-svg') : null
         } }));
     });

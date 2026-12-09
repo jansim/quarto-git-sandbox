@@ -44,7 +44,7 @@ share: override-view
 title: Chained
 ```
 
-A view of a box whose tree is in a card of its own opens its tree beside it.
+A view of a box whose tree is in a card of its own gets a card of its own.
 
 ```git-sandbox
 id: carded

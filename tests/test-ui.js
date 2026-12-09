@@ -726,11 +726,26 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
       visibleTabs(bj) + ' ' + visibleTabs(bi));
     const bk = add('carded-a'), bl = add('carded-b');
     const K = win.GitSandboxUI.mount('#carded-a', { treeView: 'remote', seed: 'git init' });
-    const L = win.GitSandboxUI.mount('#carded-b', { share: 'carded-a' });
+    const L = win.GitSandboxUI.mount('#carded-b', { share: 'carded-a', tasks: [{ text: 'a branch', when: 'branch side' }] });
     await K.ready; await L.ready;
-    check('a view of a box with its tree in a card opens the tree beside it',
-      !!bl.querySelector('.gs-tree:not([hidden])') && !bl.classList.contains('gs-world'));
+    check('a view of a box with its tree in a card gets a card of its own',
+      bl.classList.contains('gs-world') && !!bl.querySelector('.gs-world-tree .gs-wt-device') &&
+      !bl.querySelector('.gs-screen .gs-tree:not([hidden])'));
     check('and still shares its repository', K.sandbox === L.sandbox);
+    await L.run('echo a > a.txt');
+    await L.run('git add .');
+    await L.run('git commit -m one');
+    await L.run('git branch side');
+    await sleep(30);
+    const treeLabel = (b) => b.querySelector('.gs-wt-device-1 .gs-tree-svg').getAttribute('aria-label');
+    check('a commit in the view shows in both cards', /side/.test(treeLabel(bk)) && /side/.test(treeLabel(bl)),
+      treeLabel(bk) + ' | ' + treeLabel(bl));
+    check('the view keeps its own tasks', bl.querySelectorAll('.gs-task.is-done').length === 1 &&
+      bk.querySelectorAll('.gs-task').length === 0);
+    await L.run('reset');
+    await sleep(30);
+    check('reset in the view restarts the shared repository', !/side/.test(treeLabel(bk)) && !/side/.test(treeLabel(bl)),
+      treeLabel(bk) + ' | ' + treeLabel(bl));
     check('a view does not take the hints', bj.querySelectorAll('.gs-hint').length === 0 &&
       bi.querySelectorAll('.gs-hint').length === 1,
       bj.querySelectorAll('.gs-hint').length + ' ' + bi.querySelectorAll('.gs-hint').length);
