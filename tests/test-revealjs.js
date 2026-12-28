@@ -181,6 +181,26 @@ async function waitFor(fn, ms, label) {
   Object.defineProperty(win, 'devicePixelRatio', { get: () => 1, configurable: true });
   win.dispatchEvent(new win.Event('resize'));
 
+  // moving the window to a Retina screen doubles devicePixelRatio too, but
+  // the screen's size in device pixels changes with it: that is not zoom
+  const setScreen = (w, h, dpr) => {
+    Object.defineProperty(win.screen, 'width', { get: () => w, configurable: true });
+    Object.defineProperty(win.screen, 'height', { get: () => h, configurable: true });
+    Object.defineProperty(win, 'devicePixelRatio', { get: () => dpr, configurable: true });
+    win.dispatchEvent(new win.Event('resize'));
+    return $('#gs-deck-repo').style.getPropertyValue('--gs-zoom');
+  };
+  setScreen(1920, 1080, 1);
+  let z = setScreen(1512, 945, 2);
+  check('moving to a Retina screen keeps the slide box text at 100%', z === '1', z);
+  // zooming shrinks the screen in CSS pixels by as much as it grows the ratio
+  z = setScreen(1512 / 1.25, 945 / 1.25, 2.5);
+  check('zooming to 125% on the new screen still scales the text', z === '1.25', z);
+  z = setScreen(1920 / 1.25, 1080 / 1.25, 1.25);
+  check('back on the first screen the zoom level carries over', z === '1.25', z);
+  z = setScreen(1920, 1080, 1);
+  check('and zooming back out returns to 100%', z === '1', z);
+
   check('no script errors on the page', ourErrors.length === 0, ourErrors.join('\n     '));
 
   console.log('\n===== RESULTS (reveal.js deck) =====');

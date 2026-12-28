@@ -573,12 +573,25 @@
   // no API for it: Chrome reports it as outerWidth / innerWidth, and every
   // browser folds it into devicePixelRatio, on top of the screen's own
   // density. The first reading fixes that density; later ones divide by it.
+  // A window moved to another screen, or a laptop whose display switches
+  // resolution when a projector is plugged in, also changes
+  // devicePixelRatio, and that is not zoom: read alone it would double or
+  // halve the text. Zooming leaves the screen's size in device pixels
+  // (screen size in CSS pixels times devicePixelRatio) alone, so when that
+  // size changes the density is taken afresh, keeping the zoom level.
   var ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
   var SCREEN_DPRS = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3, 4];
-  var screenDpr = null;
+  var screenDpr = null, screenPx = null, lastZoom = 1;
   function nearest(list, x, tol) {
     for (var i = 0; i < list.length; i++) if (Math.abs(list[i] - x) <= tol * list[i]) return list[i];
     return null;
+  }
+  function devicePixelSize(dpr) {
+    var s = root.screen;
+    return s && s.width && s.height ? [s.width * dpr, s.height * dpr] : null;
+  }
+  function sameSize(a, b) {
+    return !a || !b || (Math.abs(a[0] - b[0]) <= 0.02 * b[0] && Math.abs(a[1] - b[1]) <= 0.02 * b[1]);
   }
   function browserZoom() {
     var dpr = root.devicePixelRatio || 1;
@@ -589,9 +602,17 @@
     var ratio = root.outerWidth && root.innerWidth ? root.outerWidth / root.innerWidth : 1;
     var step = nearest(ZOOM_STEPS, ratio, 0.02);
     var fromRatio = step && step !== 1 && nearest(SCREEN_DPRS, dpr / step, 0.02) ? step : null;
-    if (screenDpr === null) screenDpr = dpr / (fromRatio || 1);
+    var px = devicePixelSize(dpr);
+    if (screenDpr === null) {
+      screenDpr = dpr / (fromRatio || 1);
+    } else if (!fromRatio && !sameSize(px, screenPx)) {
+      // another screen: carry the zoom over if that leaves a real density
+      screenDpr = nearest(SCREEN_DPRS, dpr / lastZoom, 0.02) ? dpr / lastZoom : dpr;
+    }
+    screenPx = px;
     var z = fromRatio || dpr / screenDpr;
-    return Math.min(4, Math.max(0.5, Math.round(z * 100) / 100));
+    lastZoom = Math.min(4, Math.max(0.5, Math.round(z * 100) / 100));
+    return lastZoom;
   }
 
   // What animateStages compares against: every file chip and every commit
